@@ -1,0 +1,38 @@
+{
+  "b": {
+    "src": "/articulation/b.png",
+    "page": 1
+  },
+  "ih": {
+    "src": "/articulation/ih.png",
+    "page": 2
+  },
+  "i": {
+    "src": "/articulation/i.png",
+    "page": 3
+  },
+  "ae": {
+    "src": "/articulation/ae.png",
+    "page": 4
+  },
+  "uh": {
+    "src": "/articulation/uh.png",
+    "page": 5
+  },
+  "f": {
+    "src": "/articulation/f.png",
+    "page": 6
+  },
+  "p": {
+    "src": "/articulation/p.png",
+    "page": 7
+  },
+  "th": {
+    "src": "/articulation/th.png",
+    "page": 8
+  },
+  "r": {
+    "src": "/articulation/r.png",
+    "page": 9
+  }
+}
