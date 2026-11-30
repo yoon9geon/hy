@@ -1,0 +1,36 @@
+# 할 일 목록
+
+GitHub의 **Issues** 탭에 하나씩 옮겨 적고, 담당자(Assignees)를 지정해서 쓰면 진행 상황이 한눈에 보입니다.
+PR 설명에 `Closes #이슈번호`를 적으면 합칠 때 이슈가 자동으로 닫힙니다.
+
+## 우선순위 높음 (기말 평가 3번 "음성 분석·피드백·AI"와 직결)
+
+- [ ] **Azure 자동 평가 켜기** (B)
+  - Azure Portal에서 Speech 리소스 생성 (가격 등급 F0 무료, 월 5시간)
+  - Netlify → Site configuration → Environment variables에 `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` 입력 후 재배포
+  - 배포 주소의 `/api/config`가 `{"assessmentEnabled":true}`인지 확인
+  - 3~4단원 문장으로 실제 녹음 테스트 (단어 하나보다 문장이 운율 점수가 의미 있음)
+- [ ] **시연 비상용 자료** (B): Azure 결과 화면 캡처 또는 짧은 녹화
+
+## 쇼츠 (B)
+
+- [ ] `const clips`의 장면 3개에 유튜브 쇼츠 임베드 (`https://www.youtube.com/embed/영상ID`, 세로 9:16, 채널 이름 표시)
+  - 카페: `0aPLYCHuv7o` (Rachel's English, at the Cafe) 
+  - 운동: `ig1Ro3N4VUU` (Rachel's English, Soccer Practice)
+  - 주말: `1A4h7uZu7aM` (Rachel's English, Weekend Plans)
+  - 팀원이 영상을 직접 보고 최종 확정할 것
+- [ ] 영상 속 대사 중 따라 말할 한 줄을 정해 장면의 연습 문장으로 연결
+
+## 학습 콘텐츠 (A)
+
+- [ ] 단계마다 듣기 퀴즈가 1문항뿐 → 3~5문항, 무작위 순서 (찍어서 통과하는 문제 방지)
+- [ ] 단원 1 녹음 화면 문구 "아래 문장을" → "아래 단어나 문장을"
+- [ ] 학생 화면에 보이는 "팀프로젝트 자료 ○페이지" 같은 내부 표기 정리
+- [ ] 단원 2~6 원리 이해하기에 강세·리듬·연결용 시각 자료 추가 (선택)
+
+## 발표 전 점검 (같이)
+
+- [ ] 발표 기기에서 배포 주소 열고 마이크 권한 허용
+- [ ] 1단원 처음부터 끝까지 한 번 진행
+- [ ] 쇼츠 카드 3개 재생 확인
+- [ ] 개요 문서·발표 자료의 사이트 주소를 Netlify 주소로 교체

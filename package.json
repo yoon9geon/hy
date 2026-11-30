@@ -7,6 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "node --check public/app.js && node --check server/assessment.mjs && node --check netlify/functions/config.mjs && node --check netlify/functions/assess.mjs"
+    "check": "node --check public/app.js && node --check server/assessment.mjs && node --check netlify/functions/config.mjs && node --check netlify/functions/assess.mjs",
+    "format": "npx --yes prettier@3.3.3 --write public/app.js public/app.css server netlify"
   }
 }
