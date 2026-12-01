@@ -89,3 +89,15 @@ git add -A && git commit -m "쇼츠 카페 장면에 유튜브 영상 연결"
 git push -u origin yoongun/shorts-youtube
 # GitHub 웹에서 Pull Request 생성
 ```
+
+## Antigravity로 작업할 때
+
+Antigravity도 폴더를 열기만 하면 같은 규칙이 적용됩니다.
+
+- `AGENTS.md`: 공통 규칙. Antigravity가 자동으로 읽습니다.
+- `GEMINI.md`: Antigravity 전용 추가 규칙 (계획 먼저, 도구 하나당 브랜치 하나)
+- `.agents/skills/`: 자주 쓰는 명령. 채팅창에서 `/이름`으로 부르면 됩니다.
+  - `/start 작업내용` → main 최신화 + 작업 브랜치 만들기
+  - `/finish` → 포맷·검사 → 커밋 → 푸시 → PR 만들기
+
+**주의**: 같은 브랜치에서 Claude Code와 Antigravity를 번갈아 쓰지 마세요. 브랜치 하나에는 도구 하나만 씁니다.
