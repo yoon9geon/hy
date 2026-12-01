@@ -892,12 +892,20 @@
   function assessmentHTML(data) {
     if (!data.metrics)
       return '<div class="notebox">목소리를 인식하지 못했어요. 주변 소음을 줄이고 다시 녹음해보세요.</div>';
+    // 한 단어 녹음(예: 1단원 seat)은 단어 사이 연결과 억양을 볼 수 없어
+    // 유창성·운율이 0처럼 엉뚱하게 나온다. 이때는 정확도만 보여준다.
+    const singleWord = (data.words || []).length <= 1;
     const metrics = [
       ["정확도", data.metrics.accuracy],
       ["유창성", data.metrics.fluency],
       ["운율", data.metrics.prosody],
-    ].filter((x) => Number.isFinite(x[1]));
-    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}</div><div class="resultwords">${(data.words || []).map((w) => `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>`;
+    ]
+      .filter((x) => Number.isFinite(x[1]))
+      .filter((x) => !singleWord || x[0] === "정확도");
+    const singleWordNote = singleWord
+      ? `<div class="metric" style="grid-column:span 2;display:flex;align-items:center;justify-content:center"><small style="font-size:12px;line-height:1.5;word-break:keep-all">한 단어 녹음은 유창성·운율을 재지 않아요.<br>문장 단원에서 확인할 수 있어요.</small></div>`
+      : "";
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>`;
   }
   function feedbackExample() {
     const l = practiceObject();
