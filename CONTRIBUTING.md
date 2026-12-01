@@ -43,11 +43,32 @@ GitHub를 처음 써도 따라 할 수 있도록 **GitHub Desktop** 기준으로
 | B: 쇼츠·Azure·배포 | `const clips`(쇼츠 장면), `function curriculum`, `function clipModal`, `function analyze` | `public/app.js`, `server/`, `netlify/`, `netlify.toml` |
 | 같이 (먼저 말하고) | 디자인 | `public/app.css`, `public/index.html` |
 
+## Claude Code로 작업할 때
+
+저장소에 Claude Code용 설정이 들어 있어서, 폴더를 열기만 하면 규칙이 자동으로 적용됩니다.
+
+- `AGENTS.md`: AI 도구 공통 규칙 (Claude Code와 Antigravity가 같이 읽음). 규칙을 바꿀 땐 이 파일만 고칩니다.
+- `CLAUDE.md`: Claude Code가 세션 시작 때 읽는 파일. `AGENTS.md`를 불러옵니다.
+- `.claude/commands/`: 자주 쓰는 명령
+  - `/start 작업내용` → main 최신화 + 작업 브랜치 만들기
+  - `/finish` → 포맷·검사 → 커밋 → 푸시 → PR 만들기
+- `.claude/settings.json`: `.env` 읽기, main 직접 푸시, 강제 푸시를 막아둔 공용 설정
+
+**하루 작업 흐름**
+
+1. Claude 데스크톱 앱 → Code 탭 → 이 저장소 폴더 열기
+2. `/start 메인 UI 정돈`
+3. 큰 작업이면 권한 모드를 Plan으로 두고 계획 먼저 확인
+4. 수정 → `npm run dev`로 `http://localhost:8000`에서 화면 확인
+5. `/finish` → PR이 만들어지면 다른 담당자에게 확인 요청
+
+**Antigravity를 같이 쓸 때**: 한 브랜치에는 도구 하나만 씁니다. 진행 상황은 PR 설명이나 `TASKS.md`에 적어서 다른 도구로 넘어가도 이어갈 수 있게 합니다.
+
 ## 커밋 전에 확인
 
 - `npm run check` : 문법 오류 검사 (Node.js 22 이상 필요)
 - `npm run format` : 줄바꿈 자동 정리. 코드를 한 줄로 길게 쓰면 충돌이 잘 나니, PR 전에 한 번 돌려주세요.
-- 화면 확인: `public` 폴더에서 `python3 -m http.server 8000` 실행 후 `http://localhost:8000` 접속
+- 화면 확인: `npm run dev` 실행 후 `http://localhost:8000` 접속
   (자동 발음 평가는 Netlify 배포 주소에서만 동작합니다.)
 
 ## 충돌(conflict)이 났을 때
