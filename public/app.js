@@ -635,6 +635,14 @@
     document.body.style.overflow = "";
     if (lastFocus?.isConnected) lastFocus.focus();
   }
+  // ②원리 이해하기에서 "1. 먼저 들어요" 위에 두는 듣기 버튼.
+  // 1단원은 sit과 seat를 번갈아 듣도록 두 버튼을 나란히 둔다.
+  function listenButtons(l) {
+    const words = l.id === 1 ? l.choices : null;
+    if (words)
+      return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-8px 0 20px">${words.map((w) => `<button class="soundbtn full" data-act="speak" data-text="${esc(w)}">${icon("speaker", 18)} ${esc(w)} 듣기</button>`).join("")}</div>`;
+    return `<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}" style="margin:-8px 0 20px">${icon("speaker", 18)} 모델 음성 듣기</button>`;
+  }
   function speak(text, rate = 0.88) {
     if (!("speechSynthesis" in window)) {
       toast("이 브라우저는 모델 음성 재생을 지원하지 않아요. 대사를 보며 연습할 수 있어요.");
@@ -703,7 +711,7 @@
       body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button><div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
-      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div><div class="explainrows">${l.guide.map((g, i) => `<div class="explainrow"><span>${i + 1}</span><div><h4>${["먼저 들어요", "소리를 발견해요", "다시 말해요"][i]}</h4><p>${g}</p></div></div>`).join("")}</div>${l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : ""}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
+      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<div class="explainrows">${l.guide.map((g, i) => `<div class="explainrow"><span>${i + 1}</span><div><h4>${["먼저 들어요", "소리를 발견해요", "다시 말해요"][i]}</h4><p>${g}</p></div></div>`).join("")}</div>${l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : ""}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
     }
     if (working.step === 2) {
       body = `<div class="lessonheading"><span class="tag">RECORD & COMPARE</span><h3>이번에는 나의 목소리로.</h3><p>아래 문장을 녹음하고, 모델 음성과 비교해보세요.</p></div><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${recordUI(l)}<div id="analysisArea">${working.assessment ? assessmentHTML(working.assessment) : ""}</div>${teacherForLesson(l.id)}`;
