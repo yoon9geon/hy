@@ -403,6 +403,7 @@
     seconds = 0,
     recording = false,
     assessAvailable = false,
+    feedbackAvailable = false,
     toastTimer = null,
     speaking = false,
     clipPlaying = false,
@@ -883,7 +884,9 @@
       if (!r.ok) throw Error(data.message || "분석을 완료하지 못했어요.");
       if (working !== current) return;
       working.assessment = data;
+      working.feedback = data.metrics ? { state: "loading" } : null;
       $("#analysisArea").innerHTML = assessmentHTML(data);
+      if (data.metrics) requestFeedback(current, data);
     } catch (e) {
       toast(
         e.message === "too-short"
@@ -913,7 +916,65 @@
     const singleWordNote = singleWord
       ? `<div class="metric" style="grid-column:span 2;display:flex;align-items:center;justify-content:center"><small style="font-size:12px;line-height:1.5;word-break:keep-all">한 단어 녹음은 유창성·운율을 재지 않아요.<br>문장 단원에서 확인할 수 있어요.</small></div>`
       : "";
-    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>`;
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section><div id="feedbackArea">${feedbackHTML()}</div>`;
+  }
+  // ── AI 피드백 (/api/feedback) ──────────────────────────────
+  // 점수 카드는 바로 보여 주고, AI 칸은 "작성하고 있어요…" 뒤에 채운다.
+  // 10초 안에 답이 없거나 실패하면 고정 안내 카드를 보여 준다.
+  async function requestFeedback(current, data) {
+    if (current.type !== "lesson" || !feedbackAvailable) {
+      current.feedback = { state: "fallback" };
+      showFeedback(current);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    let result = { state: "fallback", reason: "timeout" };
+    try {
+      const r = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lesson: current.id, assessment: data }),
+        signal: controller.signal,
+      });
+      const body = await r.json();
+      if (r.ok && body.location) result = { state: "done", ...body };
+      else result.reason = body.reason || "server";
+    } catch {
+      // 시간 초과나 연결 실패: 고정 안내 카드
+    } finally {
+      clearTimeout(timer);
+    }
+    // 그사이 다시 녹음해서 분석했다면 이 답은 버린다.
+    if (current.assessment !== data) return;
+    current.feedback = result;
+    showFeedback(current);
+  }
+  function showFeedback(current) {
+    const area = $("#feedbackArea");
+    if (area && working === current) area.innerHTML = feedbackHTML();
+  }
+  // 기본 안내 카드에 작게 보여 줄 실패 원인 (시험할 때 원인을 바로 알 수 있게)
+  const feedbackReasons = {
+    rate: "짧은 시간에 요청이 많았어요. 1분 뒤에 다시 해 보세요.",
+    "gemini-rate": "AI 서비스의 무료 사용 한도에 잠시 걸렸어요. 1분 뒤에 다시 해 보세요.",
+    gemini: "AI 서비스가 응답하지 않았어요.",
+    format: "AI 답이 정해진 형식에 맞지 않았어요.",
+    timeout: "응답이 10초를 넘었어요.",
+    server: "서버에서 요청을 처리하지 못했어요.",
+  };
+  function feedbackRow(n, title, content) {
+    return `<div class="explainrow"><span>${n}</span><div><h4>${title}</h4>${content}</div></div>`;
+  }
+  function feedbackHTML() {
+    const f = working?.feedback;
+    if (!f) return "";
+    if (f.state === "loading")
+      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>AI 피드백</h3><span class="tag">작성 중</span></div><p class="subtle">피드백을 작성하고 있어요…</p></section>`;
+    if (f.state === "done")
+      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p></section>`;
+    const l = practiceObject();
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>연습 안내</h3><span class="tag yellow">기본 안내</span></div><p class="subtle">지금은 AI 피드백을 불러오지 못했어요. 위 결과에서 낮게 표시된 곳을 보고 연습해요.${f.reason ? `<br><small>원인: ${esc(feedbackReasons[f.reason] || "알 수 없음")}</small>` : ""}</p><div class="explainrows">${feedbackRow(1, "수정할 위치", "<p>낮게 표시된 단어를 모델 음성과 비교해요.</p>")}${feedbackRow(2, "이유와 방법", `<p>${esc(l.guide[1] || l.guide[0])}</p>`)}${feedbackRow(3, "다시 연습", "<p>모델을 한 번 더 듣고 느리게 말한 뒤 다시 녹음해요.</p>")}</div></section>`;
   }
   function feedbackExample() {
     const l = practiceObject();
@@ -1277,6 +1338,7 @@
     .then((r) => r.json())
     .then((c) => {
       assessAvailable = !!c.assessmentEnabled;
+      feedbackAvailable = !!c.feedbackEnabled;
     })
     .catch(() => {});
 })();
