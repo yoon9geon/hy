@@ -42,6 +42,7 @@ export function sanitizeAssessment(a) {
       word: clean(w.word),
       accuracy: num(w.accuracy),
       errorType: typeof w.errorType === "string" ? w.errorType.slice(0, 30) : "None",
+      offsetMs: num(w.offsetMs),
       durationMs: num(w.durationMs),
       phonemes: (Array.isArray(w.phonemes) ? w.phonemes : [])
         .slice(0, 15)
@@ -77,10 +78,14 @@ export function sanitizeAssessment(a) {
 // 결과: 프롬프트의 [평가 결과]에 들어갈 줄들과, 잘한 점 한 줄.
 export function buildEvidence(lessonId, a) {
   const lesson = feedbackLessons[lessonId];
-  const words = a.words;
+  // Azure가 문장에 없는 단어를 "끼워 넣은 단어(Insertion)"로, 못 알아들은 단어를
+  // "빠뜨린 단어(Omission, 0점)"로 잡을 때가 있다. 점수 비교와 끊김 계산에서는
+  // 문장에 실제로 있는 단어만 쓴다.
+  const inserted = a.words.filter((w) => w.errorType === "Insertion").map((w) => w.word);
+  const words = a.words.filter((w) => w.errorType !== "Insertion");
   const single = words.length <= 1;
   const lines = [];
-  const scored = words.filter((w) => w.accuracy !== null);
+  const scored = words.filter((w) => w.accuracy !== null && w.errorType !== "Omission");
   const lowestWord = scored.reduce((lo, w) => (lo && lo.accuracy <= w.accuracy ? lo : w), null);
 
   lines.push(`- 연습 ${single ? "단어" : "문장"}: ${lesson.sample}`);
@@ -93,11 +98,25 @@ export function buildEvidence(lessonId, a) {
     );
   }
   const omitted = words.filter((w) => w.errorType === "Omission").map((w) => w.word);
-  if (omitted.length) lines.push(`- 빠뜨린 단어: ${omitted.join(", ")}`);
+  if (omitted.length) lines.push(`- 알아듣지 못한(빠뜨린) 단어: ${omitted.join(", ")}`);
+  if (inserted.length) lines.push(`- 문장에 없는데 덧붙어 들린 소리: ${inserted.join(", ")}`);
 
+  // 끊김: Azure의 표시 + 4·6단원은 단어 사이 빈 시간을 코드가 직접 잰다 (0.3초 이상).
+  // Azure는 크게 끊어 읽어도 끊김 표시를 하지 않을 때가 있었다 (12/2 시험).
+  const measureGaps = lesson.focus === "linking" || lesson.focus === "weakest";
   const breaks = [];
   words.forEach((w, i) => {
-    if (i > 0 && w.unexpectedBreak) breaks.push(`${words[i - 1].word} ‖ ${w.word} 사이`);
+    if (i === 0) return;
+    const prev = words[i - 1];
+    if (prev.errorType === "Omission" || w.errorType === "Omission") return;
+    const gap =
+      prev.offsetMs !== null && prev.durationMs !== null && w.offsetMs !== null
+        ? w.offsetMs - (prev.offsetMs + prev.durationMs)
+        : null;
+    if (w.unexpectedBreak || (measureGaps && gap !== null && gap >= 300))
+      breaks.push(
+        `${prev.word} ‖ ${w.word} 사이${gap !== null && gap >= 300 ? ` (${(gap / 1000).toFixed(1)}초 쉼)` : ""}`,
+      );
   });
   const missing = words.filter((w, i) => i > 0 && w.missingBreak).map((w) => w.word);
   const monotone = words.some((w) => w.monotone);
@@ -201,7 +220,8 @@ export function buildEvidence(lessonId, a) {
     if (monotone && focusType !== "linking")
       lines.push("- 억양: 높낮이가 평평하게 들린 구간이 있음");
     if (focusType !== "linking" && (monotone || missing.length)) unitIssue = true;
-    if (breaks.length) focus = `${breaks[0]}의 끊김`;
+    if (omitted.length) focus = `알아듣지 못한 단어 ${omitted[0]}`;
+    else if (breaks.length) focus = `${breaks[0]}의 끊김`;
     else if (focusType !== "linking" && monotone) focus = "평평한 억양";
     else if (lowestWord && lowestWord.accuracy < 80) focus = `가장 낮은 단어 ${lowestWord.word}`;
     else
@@ -256,6 +276,7 @@ const SYSTEM = [
   "[평가 결과]에 없는 문제(끊김, 습관 등)가 있었다고 말하지 않아요. 단원 설명의 습관은 결과에 그 문제가 있을 때만 이유로 써요.",
   '기준은 듣는 사람이 알아듣기 쉬운지예요. "원어민", "정답", "완벽" 같은 말은 쓰지 않아요.',
   "단어 끝 /t/처럼 끝소리를 약하게 내는 것은 오류로 다루지 않아요.",
+  "reasonAndFix는 location에 쓴 문제 하나만 설명해요. 다른 문제의 이유를 섞지 않아요.",
   '고칠 곳은 하나만 골라요. [평가 결과]의 "코드가 고른 고칠 곳"을 따르세요. 점수를 그대로 반복하지 않아요.',
 ].join("\n");
 

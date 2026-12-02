@@ -159,6 +159,42 @@ test("고칠 곳이 없으면 good 모드 (12/2 녹음: pick 100, it 100, up 97)
   assert.equal(buildEvidence(1, sanitizeAssessment(seat)).good, false);
 });
 
+test("4단원: Azure가 끊김 표시를 안 해도 단어 사이 빈 시간(0.3초 이상)으로 잡는다", () => {
+  // 12/2 시험 2: 크게 끊어 읽었는데 끊김 표시 없음, 유창성 40
+  const a = {
+    metrics: { accuracy: 85, fluency: 40, prosody: 54 },
+    words: [
+      { word: "pick", accuracy: 97, offsetMs: 300, durationMs: 300 },
+      { word: "it", accuracy: 94, offsetMs: 1200, durationMs: 200 },
+      { word: "up", accuracy: 63, offsetMs: 1500, durationMs: 250 },
+    ],
+  };
+  const ev = buildEvidence(4, sanitizeAssessment(a));
+  const text = ev.lines.join("\n");
+  assert.match(text, /코드가 고른 고칠 곳: pick ‖ it 사이 \(0\.6초 쉼\)의 끊김/);
+  assert.doesNotMatch(text, /it ‖ up/); // 0.1초는 끊김 아님
+  assert.equal(ev.good, false);
+});
+
+test("4단원: 덧붙은 단어는 빼고, 알아듣지 못한 단어를 먼저 짚는다", () => {
+  // 12/2 시험 3: "피크 이트 업" → it(덧붙음) 100, Pick(빠뜨림) 0, it 88, up 67
+  const a = {
+    metrics: { accuracy: 52, fluency: 15, prosody: 41 },
+    words: [
+      { word: "it", accuracy: 100, errorType: "Insertion", offsetMs: 100, durationMs: 200 },
+      { word: "Pick", accuracy: 0, errorType: "Omission" },
+      { word: "it", accuracy: 88, offsetMs: 900, durationMs: 200 },
+      { word: "up", accuracy: 67, offsetMs: 1150, durationMs: 250 },
+    ],
+  };
+  const ev = buildEvidence(4, sanitizeAssessment(a));
+  const text = ev.lines.join("\n");
+  assert.match(text, /코드가 고른 고칠 곳: 알아듣지 못한 단어 pick/);
+  assert.match(text, /덧붙어 들린 소리: it/);
+  assert.match(text, /단어별 정확도: it 88점, up 67점/); // 덧붙은 it, 빠뜨린 pick은 점수 비교에서 제외
+  assert.equal(ev.strength, "it 부분은 알아듣기 쉽게 들렸어요.");
+});
+
 test("3단원: 기능어와 내용어 길이 비율을 코드가 계산한다", () => {
   const a = {
     metrics: { accuracy: 80, fluency: 70, prosody: 60 },
