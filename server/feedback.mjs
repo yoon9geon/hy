@@ -425,11 +425,20 @@ export async function handleFeedback(request, env = {}) {
     );
     if (!r.ok) {
       // Netlify 함수 로그에 남긴다 (키는 남기지 않음)
-      console.log("feedback: gemini", r.status);
+      // Google이 준 오류 종류(예: RESOURCE_EXHAUSTED)만 돌려준다. 키나 요청 내용은 넣지 않는다.
+      const err = await r.json().catch(() => ({}));
+      const code = String(err?.error?.status || "").slice(0, 40);
+      console.log(
+        "feedback: gemini",
+        r.status,
+        code,
+        String(err?.error?.message || "").slice(0, 200),
+      );
       return json(
         {
           message: "AI 피드백을 받지 못했어요.",
-          reason: r.status === 429 ? "gemini-rate" : "gemini",
+          reason: r.status === 429 || code === "RESOURCE_EXHAUSTED" ? "gemini-rate" : "gemini",
+          gemini: `${r.status} ${code}`.trim(),
         },
         502,
       );
