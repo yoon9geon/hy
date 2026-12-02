@@ -101,6 +101,16 @@ test("1단원: 가장 낮은 /t/보다 목표 소리 /iː/를 먼저 고른다",
   assert.equal(strength, "/s/ 소리는 또렷하게 들렸어요.");
 });
 
+test("단어 끝 /t/는 오류로 다루지 않는다 (근거에서 빠짐)", () => {
+  const text = buildEvidence(1, sanitizeAssessment(seat)).lines.join("\n");
+  assert.doesNotMatch(text, /\/t\//);
+  const a = structuredClone(seat);
+  a.words[0].phonemes[1].accuracy = 95; // 목표 소리는 좋고 끝 /t/만 낮음
+  const t2 = buildEvidence(1, sanitizeAssessment(a)).lines.join("\n");
+  assert.match(t2, /가장 낮은 소리 \/s\//);
+  assert.doesNotMatch(t2, /\/t\//);
+});
+
 test("1단원: 들린 소리 후보 차이가 작으면 단정하지 않는다", () => {
   const text = buildEvidence(1, sanitizeAssessment(seat)).lines.join("\n");
   assert.match(text, /잘 구별되지 않았어요/);
@@ -190,6 +200,7 @@ test("성공: 키와 녹음 없이 숫자만 보내고, 잘한 점과 세 칸을
       assert.equal(sent.body.generationConfig.thinkingConfig.thinkingLevel, "low");
       assert.equal(sent.body.generationConfig.responseMimeType, "application/json");
       assert.match(sent.body.systemInstruction.parts[0].text, /단정하지 않아요/);
+      assert.match(sent.body.systemInstruction.parts[0].text, /끝소리를 약하게 내는 것은 오류로/);
       assert.doesNotMatch(JSON.stringify(sent.body), /test-only/); // 키는 본문에 없음
     },
   );

@@ -18,6 +18,13 @@ const json = (body, status = 200) =>
 const IPA_FOR_STUDENT = { i: "iː", u: "uː" };
 export const showIpa = (p) => IPA_FOR_STUDENT[p] ?? p;
 
+// 단어 끝 파열음(/t/ 등)은 미국 영어에서 약하게 내거나 터뜨리지 않는 일이 흔해서
+// 점수가 낮아도 오류로 다루지 않는다. 고칠 곳 고르기와 AI에게 보내는 근거에서 뺀다.
+const FINAL_STOPS = new Set(["p", "t", "k", "b", "d", "g"]);
+export const isFinalStop = (ps, i) => i === ps.length - 1 && FINAL_STOPS.has(ps[i].phoneme);
+const judged = (w) =>
+  w.phonemes.filter((p, i) => p.accuracy !== null && !isFinalStop(w.phonemes, i));
+
 const num = (v) => (Number.isFinite(v) ? Math.round(v) : null);
 const okWord = (w) => typeof w === "string" && /^[A-Za-z'’-]{1,30}$/.test(w);
 const okIpa = (p) => typeof p === "string" && p.length > 0 && p.length <= 4 && !/[\s<>{}]/.test(p);
@@ -96,7 +103,7 @@ export function buildEvidence(lessonId, a) {
   const monotone = words.some((w) => w.monotone);
 
   const phonemeLine = (w) => {
-    const ps = w.phonemes.filter((p) => p.accuracy !== null);
+    const ps = judged(w);
     if (!ps.length) return null;
     return `- ${w.word}의 소리별 점수: ${ps.map((p) => `/${showIpa(p.phoneme)}/ ${p.accuracy}점`).join(", ")}`;
   };
@@ -126,9 +133,10 @@ export function buildEvidence(lessonId, a) {
         const h = heardLine(target);
         if (h) lines.push(h);
       } else {
-        const lowest = w.phonemes
-          .filter((p) => p.accuracy !== null)
-          .reduce((lo, p) => (lo && lo.accuracy <= p.accuracy ? lo : p), null);
+        const lowest = judged(w).reduce(
+          (lo, p) => (lo && lo.accuracy <= p.accuracy ? lo : p),
+          null,
+        );
         if (lowest) focus = `목표 소리는 괜찮아요. 가장 낮은 소리 /${showIpa(lowest.phoneme)}/`;
       }
     }
@@ -206,7 +214,7 @@ export function buildEvidence(lessonId, a) {
 // 잘한 점 한 줄은 AI가 아니라 코드가 만든다 (가장 높은 단어나 소리).
 function strengthLine(words, single) {
   if (single) {
-    const ps = words[0].phonemes.filter((p) => p.accuracy !== null);
+    const ps = judged(words[0]);
     const best = ps.reduce((hi, p) => (hi && hi.accuracy >= p.accuracy ? hi : p), null);
     if (best && best.accuracy >= 75) return `/${showIpa(best.phoneme)}/ 소리는 또렷하게 들렸어요.`;
     return "끝까지 또박또박 녹음했어요.";
@@ -225,6 +233,7 @@ const SYSTEM = [
   "[평가 결과]와 [단원 설명]에 있는 내용만 근거로 써요. 단원 설명에 없는 발음 원리는 새로 만들지 않아요.",
   "결과 데이터로 확인할 수 없는 입 모양이나 원인은 단정하지 않아요.",
   '기준은 듣는 사람이 알아듣기 쉬운지예요. "원어민", "정답", "완벽" 같은 말은 쓰지 않아요.',
+  "단어 끝 /t/처럼 끝소리를 약하게 내는 것은 오류로 다루지 않아요.",
   '고칠 곳은 하나만 골라요. [평가 결과]의 "코드가 고른 고칠 곳"을 따르세요. 점수를 그대로 반복하지 않아요.',
 ].join("\n");
 
