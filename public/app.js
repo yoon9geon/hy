@@ -929,7 +929,7 @@
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
-    let result = { state: "fallback" };
+    let result = { state: "fallback", reason: "timeout" };
     try {
       const r = await fetch("/api/feedback", {
         method: "POST",
@@ -939,6 +939,7 @@
       });
       const body = await r.json();
       if (r.ok && body.location) result = { state: "done", ...body };
+      else result.reason = body.reason || "server";
     } catch {
       // 시간 초과나 연결 실패: 고정 안내 카드
     } finally {
@@ -953,6 +954,15 @@
     const area = $("#feedbackArea");
     if (area && working === current) area.innerHTML = feedbackHTML();
   }
+  // 기본 안내 카드에 작게 보여 줄 실패 원인 (시험할 때 원인을 바로 알 수 있게)
+  const feedbackReasons = {
+    rate: "짧은 시간에 요청이 많았어요. 1분 뒤에 다시 해 보세요.",
+    "gemini-rate": "AI 서비스의 무료 사용 한도에 잠시 걸렸어요. 1분 뒤에 다시 해 보세요.",
+    gemini: "AI 서비스가 응답하지 않았어요.",
+    format: "AI 답이 정해진 형식에 맞지 않았어요.",
+    timeout: "응답이 10초를 넘었어요.",
+    server: "서버에서 요청을 처리하지 못했어요.",
+  };
   function feedbackRow(n, title, content) {
     return `<div class="explainrow"><span>${n}</span><div><h4>${title}</h4>${content}</div></div>`;
   }
@@ -964,7 +974,7 @@
     if (f.state === "done")
       return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p></section>`;
     const l = practiceObject();
-    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>연습 안내</h3><span class="tag yellow">기본 안내</span></div><p class="subtle">지금은 AI 피드백을 불러오지 못했어요. 위 결과에서 낮게 표시된 곳을 보고 연습해요.</p><div class="explainrows">${feedbackRow(1, "수정할 위치", "<p>낮게 표시된 단어를 모델 음성과 비교해요.</p>")}${feedbackRow(2, "이유와 방법", `<p>${esc(l.guide[1] || l.guide[0])}</p>`)}${feedbackRow(3, "다시 연습", "<p>모델을 한 번 더 듣고 느리게 말한 뒤 다시 녹음해요.</p>")}</div></section>`;
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>연습 안내</h3><span class="tag yellow">기본 안내</span></div><p class="subtle">지금은 AI 피드백을 불러오지 못했어요. 위 결과에서 낮게 표시된 곳을 보고 연습해요.${f.reason ? `<br><small>원인: ${esc(feedbackReasons[f.reason] || "알 수 없음")}</small>` : ""}</p><div class="explainrows">${feedbackRow(1, "수정할 위치", "<p>낮게 표시된 단어를 모델 음성과 비교해요.</p>")}${feedbackRow(2, "이유와 방법", `<p>${esc(l.guide[1] || l.guide[0])}</p>`)}${feedbackRow(3, "다시 연습", "<p>모델을 한 번 더 듣고 느리게 말한 뒤 다시 녹음해요.</p>")}</div></section>`;
   }
   function feedbackExample() {
     const l = practiceObject();

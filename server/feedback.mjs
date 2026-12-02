@@ -390,7 +390,7 @@ export async function handleFeedback(request, env = {}) {
     request.headers.get("x-nf-client-connection-ip") ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown";
-  if (!allow(client)) return json({ message: "잠시 후 다시 시도해주세요." }, 429);
+  if (!allow(client)) return json({ message: "잠시 후 다시 시도해주세요.", reason: "rate" }, 429);
 
   const { lines, strength, good } = buildEvidence(lessonId, assessment);
   const model = /^[a-z0-9.-]{3,60}$/.test(env.GEMINI_MODEL || "")
@@ -423,7 +423,17 @@ export async function handleFeedback(request, env = {}) {
         }),
       },
     );
-    if (!r.ok) return json({ message: "AI 피드백을 받지 못했어요.", status: r.status }, 502);
+    if (!r.ok) {
+      // Netlify 함수 로그에 남긴다 (키는 남기지 않음)
+      console.log("feedback: gemini", r.status);
+      return json(
+        {
+          message: "AI 피드백을 받지 못했어요.",
+          reason: r.status === 429 ? "gemini-rate" : "gemini",
+        },
+        502,
+      );
+    }
     const data = await r.json();
     const text = (data?.candidates?.[0]?.content?.parts || [])
       .filter((p) => !p.thought && typeof p.text === "string")
@@ -433,13 +443,18 @@ export async function handleFeedback(request, env = {}) {
     try {
       parsed = JSON.parse(text);
     } catch {
-      return json({ message: "AI 답 형식이 맞지 않아요." }, 502);
+      console.log("feedback: not json");
+      return json({ message: "AI 답 형식이 맞지 않아요.", reason: "format" }, 502);
     }
     const answer = checkAnswer(parsed);
-    if (!answer) return json({ message: "AI 답 형식이 맞지 않아요." }, 502);
+    if (!answer) {
+      console.log("feedback: answer rejected", JSON.stringify(parsed).slice(0, 400));
+      return json({ message: "AI 답 형식이 맞지 않아요.", reason: "format" }, 502);
+    }
     return json({ strength, good, ...answer });
   } catch {
-    return json({ message: "AI 피드백이 늦어지고 있어요." }, 504);
+    console.log("feedback: timeout or network");
+    return json({ message: "AI 피드백이 늦어지고 있어요.", reason: "timeout" }, 504);
   } finally {
     clearTimeout(timer);
   }
