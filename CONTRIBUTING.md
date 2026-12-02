@@ -14,7 +14,7 @@ GitHub를 처음 써도 따라 할 수 있도록 **GitHub Desktop** 기준으로
 
 1. **최신 코드 받기**: 상단의 `Current branch`가 `main`인지 확인하고 **Fetch origin → Pull origin**.
 2. **내 작업용 가지(branch) 만들기**: `Current branch → New branch`.
-   이름 규칙: `담당이름/작업내용` 예) `yoongun/shorts-youtube`, `jiwoo/quiz-items`
+   이름 규칙: `담당이름/작업내용` 예) `yoongeon/shorts-youtube`, `jiwoo/quiz-items`
 3. **코드 수정**: VS Code 등으로 파일을 고칩니다. 수정 내용은 GitHub Desktop 왼쪽에 바로 보입니다.
 4. **저장(commit)**: 왼쪽 아래 Summary에 무엇을 바꿨는지 한 줄로 적고 **Commit**.
    예) `쇼츠 카페 장면에 유튜브 영상 연결`
@@ -82,11 +82,11 @@ GitHub를 처음 써도 따라 할 수 있도록 **GitHub Desktop** 기준으로
 
 ```bash
 git switch main && git pull
-git switch -c yoongun/shorts-youtube
+git switch -c yoongeon/shorts-youtube
 # 수정
 npm run format && npm run check
 git add -A && git commit -m "쇼츠 카페 장면에 유튜브 영상 연결"
-git push -u origin yoongun/shorts-youtube
+git push -u origin yoongeon/shorts-youtube
 # GitHub 웹에서 Pull Request 생성
 ```
 
