@@ -191,7 +191,7 @@ export function buildEvidence(lessonId, a) {
   }
 
   if (focusType === "linking" || focusType === "flow" || focusType === "weakest") {
-    if (breaks.length) lines.push(`- 예상하지 못한 끊김: ${breaks.join(", ")}`);
+    lines.push(`- 예상하지 못한 끊김: ${breaks.length ? breaks.join(", ") : "없음"}`);
     if (missing.length && focusType !== "linking")
       lines.push(`- 쉬어야 하는데 쉬지 않은 곳: ${missing.join(", ")} 앞`);
     if (monotone && focusType !== "linking")
@@ -199,7 +199,9 @@ export function buildEvidence(lessonId, a) {
     if (breaks.length) focus = `${breaks[0]}의 끊김`;
     else if (focusType !== "linking" && monotone) focus = "평평한 억양";
     else if (lowestWord && lowestWord.accuracy < 80) focus = `가장 낮은 단어 ${lowestWord.word}`;
-    else focus = "큰 문제 없음. 더 분명하게 들리도록 다듬을 한 곳을 고르세요";
+    else
+      focus =
+        "큰 문제 없음. 잘못했다거나 끊겼다고 말하지 말고, 잘 이어진 점을 짚은 뒤 같은 방법으로 한 번 더 연습하도록 권하세요";
     if (lowestWord && lowestWord.accuracy < 80) {
       const line = phonemeLine(lowestWord);
       if (line) lines.push(line);
@@ -232,6 +234,7 @@ const SYSTEM = [
   '모든 문장을 "~해요" 말투로 써요. 반말("~해", "~봐")은 쓰지 않아요.',
   "[평가 결과]와 [단원 설명]에 있는 내용만 근거로 써요. 단원 설명에 없는 발음 원리는 새로 만들지 않아요.",
   "결과 데이터로 확인할 수 없는 입 모양이나 원인은 단정하지 않아요.",
+  "[평가 결과]에 없는 문제(끊김, 습관 등)가 있었다고 말하지 않아요. 단원 설명의 습관은 결과에 그 문제가 있을 때만 이유로 써요.",
   '기준은 듣는 사람이 알아듣기 쉬운지예요. "원어민", "정답", "완벽" 같은 말은 쓰지 않아요.',
   "단어 끝 /t/처럼 끝소리를 약하게 내는 것은 오류로 다루지 않아요.",
   '고칠 곳은 하나만 골라요. [평가 결과]의 "코드가 고른 고칠 곳"을 따르세요. 점수를 그대로 반복하지 않아요.',

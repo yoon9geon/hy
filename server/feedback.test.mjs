@@ -138,6 +138,15 @@ test("4단원: 끊긴 자리를 코드가 찾는다", () => {
   assert.equal(strength, "pick 부분은 알아듣기 쉽게 들렸어요.");
 });
 
+test("4단원: 끊김이 없으면 없다고 알리고, 문제를 만들지 말라고 한다", () => {
+  const good = structuredClone(pickItUp);
+  good.words[1].break.errorTypes = [];
+  good.words.forEach((w) => (w.accuracy = 95));
+  const text = buildEvidence(4, sanitizeAssessment(good)).lines.join("\n");
+  assert.match(text, /예상하지 못한 끊김: 없음/);
+  assert.match(text, /끊겼다고 말하지 말고/);
+});
+
 test("3단원: 기능어와 내용어 길이 비율을 코드가 계산한다", () => {
   const a = {
     metrics: { accuracy: 80, fluency: 70, prosody: 60 },
