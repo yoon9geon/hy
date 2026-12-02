@@ -3,6 +3,91 @@ const json = (data, status = 200) =>
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
+
+// ── Azure 결과 정리 ─────────────────────────────────────────────
+// Azure 응답은 매우 길고 버전에 따라 점수가 단어에 바로 붙거나
+// PronunciationAssessment 안에 들어 있다. 화면과 AI 피드백에서 쓰기 쉽게
+// 필요한 값만 같은 모양으로 꺼낸다. 값이 없으면 null이나 빈 배열로 둔다.
+// 시간 값은 Azure 단위(100나노초)를 밀리초(ms)로 바꾼다.
+
+const score = (v) => (Number.isFinite(v) ? v : null);
+const ms = (ticks) => (Number.isFinite(ticks) ? Math.round(ticks / 10000) : null);
+const pa = (x) => x?.PronunciationAssessment || x || {};
+// 끊김·억양 오류 목록에서 "None"(오류 없음)은 뺀다.
+const errors = (list) => (Array.isArray(list) ? list.filter((e) => e && e !== "None") : []);
+
+function phonemeOf(p) {
+  const s = pa(p);
+  return {
+    phoneme: p.Phoneme ?? "",
+    accuracy: score(s.AccuracyScore ?? p.AccuracyScore),
+    offsetMs: ms(p.Offset),
+    durationMs: ms(p.Duration),
+    // 실제로 들린 소리 후보 (점수가 높은 순)
+    heard: (s.NBestPhonemes || []).map((n) => ({
+      phoneme: n.Phoneme ?? "",
+      score: score(n.Score),
+    })),
+  };
+}
+
+function syllableOf(y) {
+  return {
+    syllable: y.Syllable ?? "",
+    grapheme: y.Grapheme ?? "",
+    accuracy: score(pa(y).AccuracyScore ?? y.AccuracyScore),
+    offsetMs: ms(y.Offset),
+    durationMs: ms(y.Duration),
+  };
+}
+
+function wordOf(w) {
+  const s = pa(w);
+  const prosody = s.Feedback?.Prosody || {};
+  const brk = prosody.Break || {};
+  const tone = prosody.Intonation || {};
+  return {
+    word: w.Word,
+    accuracy: score(w.AccuracyScore ?? s.AccuracyScore),
+    // None / Mispronunciation(잘못 발음) / Omission(빠뜨림) / Insertion(끼워 넣음)
+    // 운율 평가를 켜면 UnexpectedBreak, MissingBreak, Monotone도 올 수 있다.
+    errorType: w.ErrorType ?? s.ErrorType ?? "None",
+    offsetMs: ms(w.Offset),
+    durationMs: ms(w.Duration),
+    syllables: (w.Syllables || []).map(syllableOf),
+    phonemes: (w.Phonemes || []).map(phonemeOf),
+    // 이 단어 앞의 끊김: 예상 못 한 끊김 / 필요한데 없는 끊김
+    break: {
+      errorTypes: errors(brk.ErrorTypes),
+      unexpectedConfidence: score(brk.UnexpectedBreak?.Confidence),
+      missingConfidence: score(brk.MissingBreak?.Confidence),
+      lengthMs: ms(brk.BreakLength),
+    },
+    // 억양: 단조로움(Monotone) 등
+    intonation: {
+      errorTypes: errors(tone.ErrorTypes),
+      monotoneConfidence: score(tone.Monotone?.SyllablePitchDeltaConfidence),
+    },
+  };
+}
+
+export function summarizeAssessment(result) {
+  const best = result?.NBest?.[0];
+  if (!best) return { metrics: null, words: [], recognizedText: "" };
+  const s = pa(best);
+  return {
+    metrics: {
+      accuracy: score(s.AccuracyScore),
+      fluency: score(s.FluencyScore),
+      prosody: score(s.ProsodyScore),
+      completeness: score(s.CompletenessScore),
+      pronunciation: score(s.PronScore),
+    },
+    recognizedText: best.Display || "",
+    words: (best.Words || []).map(wordOf),
+  };
+}
+
 export async function handleApi(request, env = {}) {
   const path = new URL(request.url).pathname;
   const enabled = !!(
@@ -83,6 +168,10 @@ export async function handleApi(request, env = {}) {
             Dimension: "Comprehensive",
             EnableProsodyAssessment: "True",
             EnableMiscue: true,
+            // 음소를 iː처럼 IPA 기호로 받는다 (기본값은 미국식 SAPI 기호).
+            PhonemeAlphabet: "IPA",
+            // 음소마다 "실제로 들린 소리 후보"를 5개까지 받는다.
+            NBestPhonemeCount: 5,
           }),
         ),
       },
@@ -93,22 +182,7 @@ export async function handleApi(request, env = {}) {
         { message: "음성 평가 서비스에 연결하지 못했어요. 잠시 후 다시 시도해주세요." },
         502,
       );
-    const result = await response.json();
-    const best = result.NBest?.[0];
-    if (!best) return json({ metrics: null, words: [], recognizedText: "" });
-    const scores = best.PronunciationAssessment || best;
-    return json({
-      metrics: {
-        accuracy: scores.AccuracyScore,
-        fluency: scores.FluencyScore,
-        prosody: scores.ProsodyScore,
-      },
-      recognizedText: best.Display || "",
-      words: (best.Words || []).map((w) => ({
-        word: w.Word,
-        accuracy: w.AccuracyScore ?? w.PronunciationAssessment?.AccuracyScore,
-      })),
-    });
+    return json(summarizeAssessment(await response.json()));
   } catch {
     return json({ message: "음성 평가 요청이 지연되었어요. 다시 시도해주세요." }, 502);
   } finally {
