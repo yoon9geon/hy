@@ -120,6 +120,7 @@ export function buildEvidence(lessonId, a) {
   };
 
   let focus = "";
+  let unitIssue = false; // 단원별 기준(목표 소리, 강세, 리듬, 억양)에서 문제가 보였는지
   const focusType = lesson.focus;
 
   if (focusType === "phoneme") {
@@ -129,6 +130,7 @@ export function buildEvidence(lessonId, a) {
       if (line) lines.push(line);
       const target = w.phonemes.find((p) => showIpa(p.phoneme) === lesson.target.phoneme);
       if (target && target.accuracy !== null && target.accuracy < 80) {
+        unitIssue = true;
         focus = `목표 소리 /${lesson.target.phoneme}/`;
         const h = heardLine(target);
         if (h) lines.push(h);
@@ -154,6 +156,7 @@ export function buildEvidence(lessonId, a) {
         `- 음절 길이: ${ys.map((y, i) => `${i + 1}번째 ${y.durationMs}ms`).join(", ")} (강세 음절은 ${s + 1}번째)`,
       );
       lines.push(`- 강세 음절 길이 ÷ 나머지 음절 평균 = ${ratio}`);
+      unitIssue = ratio < 1.2;
       focus =
         ratio < 1.2
           ? "강세 음절이 다른 음절과 길이가 비슷해요"
@@ -183,6 +186,7 @@ export function buildEvidence(lessonId, a) {
           .join(", ")}`,
       );
       lines.push(`- 기능어(a, of) 평균 길이는 내용어(cup, tea) 평균의 ${ratio}%`);
+      unitIssue = ratio >= 70;
       focus =
         ratio >= 70
           ? "기능어가 내용어와 비슷하게 길어요"
@@ -196,6 +200,7 @@ export function buildEvidence(lessonId, a) {
       lines.push(`- 쉬어야 하는데 쉬지 않은 곳: ${missing.join(", ")} 앞`);
     if (monotone && focusType !== "linking")
       lines.push("- 억양: 높낮이가 평평하게 들린 구간이 있음");
+    if (focusType !== "linking" && (monotone || missing.length)) unitIssue = true;
     if (breaks.length) focus = `${breaks[0]}의 끊김`;
     else if (focusType !== "linking" && monotone) focus = "평평한 억양";
     else if (lowestWord && lowestWord.accuracy < 80) focus = `가장 낮은 단어 ${lowestWord.word}`;
@@ -208,9 +213,23 @@ export function buildEvidence(lessonId, a) {
     }
   }
 
-  lines.push(`- 코드가 고른 고칠 곳: ${focus || "가장 낮은 점수의 단어"}`);
+  // 고칠 곳이 없으면 카드를 "잘했을 때" 모드로 보여 준다.
+  // 기준: 끊김 없음, 빠뜨린 단어 없음, 단어 점수 모두 85 이상
+  // (한 단어면 끝 파열음을 뺀 소리 점수도 모두 80 이상)
+  const good =
+    !unitIssue &&
+    !breaks.length &&
+    !omitted.length &&
+    scored.length > 0 &&
+    scored.every((w) => w.accuracy >= 85) &&
+    (!single || judged(words[0]).every((p) => p.accuracy >= 80));
+  if (good)
+    lines.push(
+      "- 코드 판단: 고칠 곳 없음. 잘못했다고 말하지 말고, 잘된 점과 유지하는 방법, 한 단계 더 연습할 거리를 써요",
+    );
+  else lines.push(`- 코드가 고른 고칠 곳: ${focus || "가장 낮은 점수의 단어"}`);
 
-  return { lines, strength: strengthLine(words, single) };
+  return { lines, strength: strengthLine(words, single), good };
 }
 
 // 잘한 점 한 줄은 AI가 아니라 코드가 만든다 (가장 높은 단어나 소리).
@@ -240,7 +259,7 @@ const SYSTEM = [
   '고칠 곳은 하나만 골라요. [평가 결과]의 "코드가 고른 고칠 곳"을 따르세요. 점수를 그대로 반복하지 않아요.',
 ].join("\n");
 
-export function buildPrompt(lessonId, evidenceLines) {
+export function buildPrompt(lessonId, evidenceLines, good = false) {
   const lesson = feedbackLessons[lessonId];
   const ex = exampleFor(lessonId);
   return [
@@ -252,8 +271,15 @@ export function buildPrompt(lessonId, evidenceLines) {
     ...lesson.guide.map((g) => `- ${g}`),
     "",
     "[쓰는 방법]",
-    "- location: 고칠 곳 하나를 짧게 (40자 이내)",
-    "- reasonAndFix: 왜 그렇게 들렸는지와 고치는 방법을 2~3문장으로. 단원 설명의 한국어 습관과 연결해요.",
+    ...(good
+      ? [
+          "- location: 잘된 부분 하나를 짧게 (40자 이내)",
+          "- reasonAndFix: 왜 알아듣기 쉽게 들렸는지와 그대로 유지하는 방법을 2문장으로. 문제가 있었다고 말하지 않아요.",
+        ]
+      : [
+          "- location: 고칠 곳 하나를 짧게 (40자 이내)",
+          "- reasonAndFix: 왜 그렇게 들렸는지와 고치는 방법을 2~3문장으로. 단원 설명의 한국어 습관과 연결해요.",
+        ]),
     `- practice: ${lesson.practice}. 영어만 쓰고, ${lesson.avoid.join(", ")}는 쓰지 않아요.`,
     "",
     "[답 예시 - 이런 말투와 길이로, 내용은 베끼지 말고]",
@@ -345,7 +371,7 @@ export async function handleFeedback(request, env = {}) {
     "unknown";
   if (!allow(client)) return json({ message: "잠시 후 다시 시도해주세요." }, 429);
 
-  const { lines, strength } = buildEvidence(lessonId, assessment);
+  const { lines, strength, good } = buildEvidence(lessonId, assessment);
   const model = /^[a-z0-9.-]{3,60}$/.test(env.GEMINI_MODEL || "")
     ? env.GEMINI_MODEL
     : "gemini-3.5-flash-lite";
@@ -366,7 +392,7 @@ export async function handleFeedback(request, env = {}) {
         headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM }] },
-          contents: [{ role: "user", parts: [{ text: buildPrompt(lessonId, lines) }] }],
+          contents: [{ role: "user", parts: [{ text: buildPrompt(lessonId, lines, good) }] }],
           generationConfig: {
             responseMimeType: "application/json",
             responseJsonSchema: SCHEMA,
@@ -390,7 +416,7 @@ export async function handleFeedback(request, env = {}) {
     }
     const answer = checkAnswer(parsed);
     if (!answer) return json({ message: "AI 답 형식이 맞지 않아요." }, 502);
-    return json({ strength, ...answer });
+    return json({ strength, good, ...answer });
   } catch {
     return json({ message: "AI 피드백이 늦어지고 있어요." }, 504);
   } finally {

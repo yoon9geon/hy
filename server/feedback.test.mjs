@@ -144,7 +144,19 @@ test("4단원: 끊김이 없으면 없다고 알리고, 문제를 만들지 말�
   good.words.forEach((w) => (w.accuracy = 95));
   const text = buildEvidence(4, sanitizeAssessment(good)).lines.join("\n");
   assert.match(text, /예상하지 못한 끊김: 없음/);
-  assert.match(text, /끊겼다고 말하지 말고/);
+  assert.match(text, /잘못했다고 말하지 말고/);
+});
+
+test("고칠 곳이 없으면 good 모드 (12/2 녹음: pick 100, it 100, up 97)", () => {
+  const great = structuredClone(pickItUp);
+  great.words[1].break.errorTypes = [];
+  [100, 100, 97].forEach((v, i) => (great.words[i].accuracy = v));
+  const ev = buildEvidence(4, sanitizeAssessment(great));
+  assert.equal(ev.good, true);
+  assert.match(ev.lines.join("\n"), /고칠 곳 없음/);
+  assert.match(buildPrompt(4, ev.lines, true), /잘된 부분 하나/);
+  assert.equal(buildEvidence(4, sanitizeAssessment(pickItUp)).good, false);
+  assert.equal(buildEvidence(1, sanitizeAssessment(seat)).good, false);
 });
 
 test("3단원: 기능어와 내용어 길이 비율을 코드가 계산한다", () => {
@@ -163,6 +175,7 @@ test("3단원: 기능어와 내용어 길이 비율을 코드가 계산한다", 
   const text = buildEvidence(3, sanitizeAssessment(a)).lines.join("\n");
   assert.match(text, /내용어\(cup, tea\) 평균의 70%/);
   assert.match(text, /기능어가 내용어와 비슷하게 길어요/);
+  assert.equal(buildEvidence(3, sanitizeAssessment(a)).good, false); // 점수가 높아도 리듬 문제는 고칠 곳
 });
 
 test("프롬프트: 다른 단원 예시, 단정 금지, 금지 단어 규칙", () => {
