@@ -1,0 +1,387 @@
+// /api/feedback: Azure 발음 평가 결과로 Gemini에게 짧은 한국어 피드백을 받는다.
+// 녹음 파일은 보내지 않고 숫자와 단어만 보낸다. 실패하면 화면이 고정 안내 카드를 보여 준다.
+import { feedbackLessons, exampleFor } from "./feedback-lessons.mjs";
+
+const GEMINI_TIMEOUT_MS = 8500; // Netlify 함수는 10초에 끊기므로 그보다 먼저 포기한다.
+const PER_CLIENT_PER_MINUTE = 6;
+const PER_INSTANCE_PER_DAY = 400; // 무료 하루 500회보다 여유 있게
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+
+// ── 기호 정리 ───────────────────────────────────────────────────
+// Azure(en-US, IPA)는 긴 모음을 길이 기호 없이 적는다. 예: seat → s i t
+// 단원 설명은 /iː/처럼 적으므로 학생에게 보여 줄 기호로 바꾼다.
+const IPA_FOR_STUDENT = { i: "iː", u: "uː" };
+export const showIpa = (p) => IPA_FOR_STUDENT[p] ?? p;
+
+const num = (v) => (Number.isFinite(v) ? Math.round(v) : null);
+const okWord = (w) => typeof w === "string" && /^[A-Za-z'’-]{1,30}$/.test(w);
+const okIpa = (p) => typeof p === "string" && p.length > 0 && p.length <= 4 && !/[\s<>{}]/.test(p);
+const clean = (w) => w.toLowerCase().replace(/[’']/g, "'");
+
+// 브라우저가 보낸 Azure 결과에서 필요한 값만, 정해진 모양으로 다시 꺼낸다.
+// 이상한 값은 버린다. 프롬프트에 들어가는 글은 이 함수가 만든 값뿐이다.
+export function sanitizeAssessment(a) {
+  if (!a || typeof a !== "object" || !Array.isArray(a.words)) return null;
+  const m = a.metrics || {};
+  const words = a.words
+    .slice(0, 25)
+    .filter((w) => w && okWord(w.word))
+    .map((w) => ({
+      word: clean(w.word),
+      accuracy: num(w.accuracy),
+      errorType: typeof w.errorType === "string" ? w.errorType.slice(0, 30) : "None",
+      durationMs: num(w.durationMs),
+      phonemes: (Array.isArray(w.phonemes) ? w.phonemes : [])
+        .slice(0, 15)
+        .filter((p) => p && okIpa(p.phoneme))
+        .map((p) => ({
+          phoneme: p.phoneme,
+          accuracy: num(p.accuracy),
+          heard: (Array.isArray(p.heard) ? p.heard : [])
+            .slice(0, 5)
+            .filter((h) => h && okIpa(h.phoneme))
+            .map((h) => ({ phoneme: h.phoneme, score: num(h.score) })),
+        })),
+      syllables: (Array.isArray(w.syllables) ? w.syllables : [])
+        .slice(0, 8)
+        .map((y) => ({ accuracy: num(y?.accuracy), durationMs: num(y?.durationMs) })),
+      unexpectedBreak: !!w.break?.errorTypes?.includes?.("UnexpectedBreak"),
+      missingBreak: !!w.break?.errorTypes?.includes?.("MissingBreak"),
+      breakMs: num(w.break?.lengthMs),
+      monotone: !!w.intonation?.errorTypes?.includes?.("Monotone"),
+    }));
+  if (!words.length) return null;
+  return {
+    metrics: {
+      accuracy: num(m.accuracy),
+      fluency: num(m.fluency),
+      prosody: num(m.prosody),
+    },
+    words,
+  };
+}
+
+// ── 근거 고르기 (AI가 아니라 코드가 한다) ──────────────────────────
+// 결과: 프롬프트의 [평가 결과]에 들어갈 줄들과, 잘한 점 한 줄.
+export function buildEvidence(lessonId, a) {
+  const lesson = feedbackLessons[lessonId];
+  const words = a.words;
+  const single = words.length <= 1;
+  const lines = [];
+  const scored = words.filter((w) => w.accuracy !== null);
+  const lowestWord = scored.reduce((lo, w) => (lo && lo.accuracy <= w.accuracy ? lo : w), null);
+
+  lines.push(`- 연습 ${single ? "단어" : "문장"}: ${lesson.sample}`);
+  lines.push(`- 정확도: ${a.metrics.accuracy ?? "없음"}점`);
+  if (!single) {
+    if (a.metrics.fluency !== null) lines.push(`- 유창성: ${a.metrics.fluency}점`);
+    if (a.metrics.prosody !== null) lines.push(`- 운율: ${a.metrics.prosody}점`);
+    lines.push(
+      `- 단어별 정확도: ${scored.map((w) => `${w.word} ${w.accuracy}점`).join(", ") || "없음"}`,
+    );
+  }
+  const omitted = words.filter((w) => w.errorType === "Omission").map((w) => w.word);
+  if (omitted.length) lines.push(`- 빠뜨린 단어: ${omitted.join(", ")}`);
+
+  const breaks = [];
+  words.forEach((w, i) => {
+    if (i > 0 && w.unexpectedBreak) breaks.push(`${words[i - 1].word} ‖ ${w.word} 사이`);
+  });
+  const missing = words.filter((w, i) => i > 0 && w.missingBreak).map((w) => w.word);
+  const monotone = words.some((w) => w.monotone);
+
+  const phonemeLine = (w) => {
+    const ps = w.phonemes.filter((p) => p.accuracy !== null);
+    if (!ps.length) return null;
+    return `- ${w.word}의 소리별 점수: ${ps.map((p) => `/${showIpa(p.phoneme)}/ ${p.accuracy}점`).join(", ")}`;
+  };
+
+  // 들린 소리 후보: 1등 후보가 목표 소리와 다르고, 10점 이상 앞설 때만 근거로 쓴다.
+  const heardLine = (p) => {
+    const [first, second] = p.heard;
+    if (!first || first.phoneme === p.phoneme) return null;
+    const own = p.heard.find((h) => h.phoneme === p.phoneme);
+    const gap = (first.score ?? 0) - (own?.score ?? second?.score ?? 0);
+    return gap >= 10
+      ? `- /${showIpa(p.phoneme)}/ 자리에서 /${showIpa(first.phoneme)}/에 더 가깝게 들렸어요 (후보 점수 차이 ${gap}점)`
+      : `- /${showIpa(p.phoneme)}/ 자리의 소리가 /${showIpa(first.phoneme)}/와 잘 구별되지 않았어요 (후보 점수 차이가 작음)`;
+  };
+
+  let focus = "";
+  const focusType = lesson.focus;
+
+  if (focusType === "phoneme") {
+    const w = words.find((x) => x.word === lesson.target.word) || lowestWord;
+    if (w) {
+      const line = phonemeLine(w);
+      if (line) lines.push(line);
+      const target = w.phonemes.find((p) => showIpa(p.phoneme) === lesson.target.phoneme);
+      if (target && target.accuracy !== null && target.accuracy < 80) {
+        focus = `목표 소리 /${lesson.target.phoneme}/`;
+        const h = heardLine(target);
+        if (h) lines.push(h);
+      } else {
+        const lowest = w.phonemes
+          .filter((p) => p.accuracy !== null)
+          .reduce((lo, p) => (lo && lo.accuracy <= p.accuracy ? lo : p), null);
+        if (lowest) focus = `목표 소리는 괜찮아요. 가장 낮은 소리 /${showIpa(lowest.phoneme)}/`;
+      }
+    }
+  }
+
+  if (focusType === "stress") {
+    const w = words.find((x) => x.word === lesson.target.word) || lowestWord;
+    const ys = w?.syllables?.filter((y) => y.durationMs) || [];
+    const s = lesson.target.stressed;
+    if (ys.length > s) {
+      const others = ys.filter((_, i) => i !== s);
+      const avg = others.reduce((t, y) => t + y.durationMs, 0) / others.length;
+      const ratio = Math.round((ys[s].durationMs / avg) * 100) / 100;
+      lines.push(
+        `- 음절 길이: ${ys.map((y, i) => `${i + 1}번째 ${y.durationMs}ms`).join(", ")} (강세 음절은 ${s + 1}번째)`,
+      );
+      lines.push(`- 강세 음절 길이 ÷ 나머지 음절 평균 = ${ratio}`);
+      focus =
+        ratio < 1.2
+          ? "강세 음절이 다른 음절과 길이가 비슷해요"
+          : "강세 음절 길이는 드러나요. 가장 낮은 소리를 보세요";
+    } else {
+      focus = "음절 정보가 없어요. 단어 정확도와 운율 점수만 근거로 하세요";
+    }
+    if (w) {
+      const line = phonemeLine(w);
+      if (line) lines.push(line);
+    }
+  }
+
+  if (focusType === "rhythm") {
+    const dur = (list) => {
+      const found = list.map((x) => words.find((w) => w.word === x)).filter((w) => w?.durationMs);
+      return found.length ? found.reduce((t, w) => t + w.durationMs, 0) / found.length : null;
+    };
+    const c = dur(lesson.target.content);
+    const f = dur(lesson.target.function);
+    if (c && f) {
+      const ratio = Math.round((f / c) * 100);
+      lines.push(
+        `- 단어 길이: ${words
+          .filter((w) => w.durationMs)
+          .map((w) => `${w.word} ${w.durationMs}ms`)
+          .join(", ")}`,
+      );
+      lines.push(`- 기능어(a, of) 평균 길이는 내용어(cup, tea) 평균의 ${ratio}%`);
+      focus =
+        ratio >= 70
+          ? "기능어가 내용어와 비슷하게 길어요"
+          : "리듬 대비는 드러나요. 가장 낮은 단어를 보세요";
+    } else focus = "단어 길이 정보가 부족해요. 단어 정확도와 운율 점수만 근거로 하세요";
+  }
+
+  if (focusType === "linking" || focusType === "flow" || focusType === "weakest") {
+    if (breaks.length) lines.push(`- 예상하지 못한 끊김: ${breaks.join(", ")}`);
+    if (missing.length && focusType !== "linking")
+      lines.push(`- 쉬어야 하는데 쉬지 않은 곳: ${missing.join(", ")} 앞`);
+    if (monotone && focusType !== "linking")
+      lines.push("- 억양: 높낮이가 평평하게 들린 구간이 있음");
+    if (breaks.length) focus = `${breaks[0]}의 끊김`;
+    else if (focusType !== "linking" && monotone) focus = "평평한 억양";
+    else if (lowestWord && lowestWord.accuracy < 80) focus = `가장 낮은 단어 ${lowestWord.word}`;
+    else focus = "큰 문제 없음. 더 분명하게 들리도록 다듬을 한 곳을 고르세요";
+    if (lowestWord && lowestWord.accuracy < 80) {
+      const line = phonemeLine(lowestWord);
+      if (line) lines.push(line);
+    }
+  }
+
+  lines.push(`- 코드가 고른 고칠 곳: ${focus || "가장 낮은 점수의 단어"}`);
+
+  return { lines, strength: strengthLine(words, single) };
+}
+
+// 잘한 점 한 줄은 AI가 아니라 코드가 만든다 (가장 높은 단어나 소리).
+function strengthLine(words, single) {
+  if (single) {
+    const ps = words[0].phonemes.filter((p) => p.accuracy !== null);
+    const best = ps.reduce((hi, p) => (hi && hi.accuracy >= p.accuracy ? hi : p), null);
+    if (best && best.accuracy >= 75) return `/${showIpa(best.phoneme)}/ 소리는 또렷하게 들렸어요.`;
+    return "끝까지 또박또박 녹음했어요.";
+  }
+  const best = words
+    .filter((w) => w.accuracy !== null)
+    .reduce((hi, w) => (hi && hi.accuracy >= w.accuracy ? hi : w), null);
+  if (best && best.accuracy >= 80) return `${best.word} 부분은 알아듣기 쉽게 들렸어요.`;
+  return "문장을 끝까지 말했어요.";
+}
+
+// ── 프롬프트 ────────────────────────────────────────────────────
+const SYSTEM = [
+  "당신은 중학교 3학년~고등학교 1학년 한국인 학생에게 영어 발음 피드백을 주는 선생님이에요.",
+  '모든 문장을 "~해요" 말투로 써요. 반말("~해", "~봐")은 쓰지 않아요.',
+  "[평가 결과]와 [단원 설명]에 있는 내용만 근거로 써요. 단원 설명에 없는 발음 원리는 새로 만들지 않아요.",
+  "결과 데이터로 확인할 수 없는 입 모양이나 원인은 단정하지 않아요.",
+  '기준은 듣는 사람이 알아듣기 쉬운지예요. "원어민", "정답", "완벽" 같은 말은 쓰지 않아요.',
+  '고칠 곳은 하나만 골라요. [평가 결과]의 "코드가 고른 고칠 곳"을 따르세요. 점수를 그대로 반복하지 않아요.',
+].join("\n");
+
+export function buildPrompt(lessonId, evidenceLines) {
+  const lesson = feedbackLessons[lessonId];
+  const ex = exampleFor(lessonId);
+  return [
+    "[평가 결과]",
+    ...evidenceLines,
+    "",
+    "[단원 설명]",
+    `- 목표: ${lesson.goal}`,
+    ...lesson.guide.map((g) => `- ${g}`),
+    "",
+    "[쓰는 방법]",
+    "- location: 고칠 곳 하나를 짧게 (40자 이내)",
+    "- reasonAndFix: 왜 그렇게 들렸는지와 고치는 방법을 2~3문장으로. 단원 설명의 한국어 습관과 연결해요.",
+    `- practice: ${lesson.practice}. 영어만 쓰고, ${lesson.avoid.join(", ")}는 쓰지 않아요.`,
+    "",
+    "[답 예시 - 이런 말투와 길이로, 내용은 베끼지 말고]",
+    JSON.stringify(ex),
+  ].join("\n");
+}
+
+const SCHEMA = {
+  type: "object",
+  properties: {
+    location: { type: "string" },
+    reasonAndFix: { type: "string" },
+    practice: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 },
+  },
+  required: ["location", "reasonAndFix", "practice"],
+  propertyOrdering: ["location", "reasonAndFix", "practice"],
+};
+
+// 답 검사: 칸이 비었거나, 너무 길거나, 쓰지 말라고 한 말이 있으면 실패로 본다.
+const BANNED = /원어민|정답|완벽|네이티브/;
+const BANMAL = /(해|봐|라|자)\s*[.!]?\s*$/;
+export function checkAnswer(x) {
+  if (!x || typeof x !== "object") return null;
+  const location = typeof x.location === "string" ? x.location.trim() : "";
+  const reasonAndFix = typeof x.reasonAndFix === "string" ? x.reasonAndFix.trim() : "";
+  const practice = Array.isArray(x.practice)
+    ? x.practice.map((p) => (typeof p === "string" ? p.trim() : "")).filter(Boolean)
+    : [];
+  if (!location || location.length > 60) return null;
+  if (!reasonAndFix || reasonAndFix.length > 320) return null;
+  if (practice.length < 1 || practice.length > 3) return null;
+  if (practice.some((p) => p.length > 60 || !/^[\x20-\x7e]+$/.test(p))) return null;
+  if (BANNED.test(location + reasonAndFix)) return null;
+  const sentences = reasonAndFix.split(/(?<=[.!?])\s+/);
+  if (sentences.some((s) => BANMAL.test(s) && !/요\s*[.!]?\s*$/.test(s))) return null;
+  return { location, reasonAndFix, practice: practice.slice(0, 2) };
+}
+
+// ── 짧은 시간 많은 호출 막기 ────────────────────────────────────────
+// 서버 함수 하나(인스턴스)의 메모리에만 기억한다. 새 인스턴스가 뜨면 처음부터 센다.
+const recent = new Map();
+let day = "";
+let dayCount = 0;
+export function allow(client, now = Date.now()) {
+  const today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+  if (today !== day) {
+    day = today;
+    dayCount = 0;
+  }
+  if (dayCount >= PER_INSTANCE_PER_DAY) return false;
+  const list = (recent.get(client) || []).filter((t) => now - t < 60e3);
+  if (list.length >= PER_CLIENT_PER_MINUTE) return false;
+  list.push(now);
+  recent.set(client, list);
+  if (recent.size > 2000) recent.clear();
+  dayCount += 1;
+  return true;
+}
+export function resetLimits() {
+  recent.clear();
+  day = "";
+  dayCount = 0;
+}
+
+// ── 요청 처리 ───────────────────────────────────────────────────
+export async function handleFeedback(request, env = {}) {
+  if (request.method !== "POST") return json({ message: "POST 요청이 필요합니다." }, 405);
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== new URL(request.url).origin)
+    return json({ message: "허용되지 않은 요청입니다." }, 403);
+  if (!env.GEMINI_API_KEY) return json({ message: "AI 피드백 연결 전이에요." }, 503);
+  if (Number(request.headers.get("content-length")) > 60000)
+    return json({ message: "요청이 너무 커요." }, 413);
+
+  let body;
+  try {
+    body = JSON.parse(await request.text());
+  } catch {
+    return json({ message: "요청 형식을 확인해주세요." }, 400);
+  }
+  const lessonId = Number(body?.lesson);
+  if (!feedbackLessons[lessonId]) return json({ message: "단원을 확인해주세요." }, 400);
+  const assessment = sanitizeAssessment(body?.assessment);
+  if (!assessment) return json({ message: "평가 결과를 확인해주세요." }, 400);
+
+  const client =
+    request.headers.get("x-nf-client-connection-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown";
+  if (!allow(client)) return json({ message: "잠시 후 다시 시도해주세요." }, 429);
+
+  const { lines, strength } = buildEvidence(lessonId, assessment);
+  const model = /^[a-z0-9.-]{3,60}$/.test(env.GEMINI_MODEL || "")
+    ? env.GEMINI_MODEL
+    : "gemini-3.5-flash-lite";
+  const level = ["minimal", "low", "medium", "high"].includes(
+    (env.GEMINI_THINKING || "").toLowerCase(),
+  )
+    ? env.GEMINI_THINKING.toLowerCase()
+    : "low";
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  try {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: buildPrompt(lessonId, lines) }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseJsonSchema: SCHEMA,
+            maxOutputTokens: 600,
+            thinkingConfig: { thinkingLevel: level },
+          },
+        }),
+      },
+    );
+    if (!r.ok) return json({ message: "AI 피드백을 받지 못했어요.", status: r.status }, 502);
+    const data = await r.json();
+    const text = (data?.candidates?.[0]?.content?.parts || [])
+      .filter((p) => !p.thought && typeof p.text === "string")
+      .map((p) => p.text)
+      .join("");
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return json({ message: "AI 답 형식이 맞지 않아요." }, 502);
+    }
+    const answer = checkAnswer(parsed);
+    if (!answer) return json({ message: "AI 답 형식이 맞지 않아요." }, 502);
+    return json({ strength, ...answer });
+  } catch {
+    return json({ message: "AI 피드백이 늦어지고 있어요." }, 504);
+  } finally {
+    clearTimeout(timer);
+  }
+}
