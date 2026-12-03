@@ -662,9 +662,11 @@
           current = !done && unlocked,
           locked = !done && !unlocked,
           tone = done || current ? "green" : "";
-        return `<button class="home-step-card ${done ? "done" : current ? "current" : "locked"}" ${locked ? `data-locked="true" aria-disabled="true" title="${l.id - 1}단계를 완료하면 열려요"` : `data-act="lesson" data-id="${l.id}"`} aria-label="${l.id}단계 ${l.title}, ${l.tag}, 약 ${l.time}분${done ? ", 완료" : current ? ", 지금 학습 가능" : `, 잠금 상태. ${l.id - 1}단계를 완료하면 열려요`}" ><div class="home-step-scene" style="background:${pastels[i]}">${homeSceneSvg(l.id)}<span class="home-step-badge ${done ? "done" : current ? "current" : "locked"}">${done ? icon("check", 15) : "0" + l.id}</span></div><div class="home-step-info"><div class="home-step-meta"><span class="tag ${tone}">${l.id}단계 · ${l.tag}</span><span class="home-step-time">${icon("clock", 11)} ${l.time}분</span>${done ? `<span class="tag green home-state-tag">${icon("check", 11)} 완료</span>` : current ? '<span class="tag home-state-tag current-pill">지금 학습 가능</span>' : `<span class="home-step-lock" aria-hidden="true">${icon("lock", 13)}</span>`}</div><h3>${l.title}</h3><p>${l.description}</p></div></button>`;
+        return `<button class="home-step-card ${done ? "done" : current ? "current" : "locked"}" data-act="lesson" data-id="${l.id}"${locked ? ` data-locked="true" title="${nextLesson().id}단계를 먼저 하면 더 쉬워요"` : ""} aria-label="${l.id}단계 ${l.title}, ${l.tag}, 약 ${l.time}분${done ? ", 완료" : current ? ", 지금 학습 가능" : `, 아직 잠긴 단계. ${nextLesson().id}단계를 먼저 하면 더 쉬워요`}" ><div class="home-step-scene" style="background:${pastels[i]}">${homeSceneSvg(l.id)}<span class="home-step-badge ${done ? "done" : current ? "current" : "locked"}">${done ? icon("check", 15) : "0" + l.id}</span></div><div class="home-step-info"><div class="home-step-meta"><span class="tag ${tone}">${l.id}단계 · ${l.tag}</span><span class="home-step-time">${icon("clock", 11)} ${l.time}분</span>${done ? `<span class="tag green home-state-tag">${icon("check", 11)} 완료</span>` : current ? '<span class="tag home-state-tag current-pill">지금 학습 가능</span>' : `<span class="home-step-lock" aria-hidden="true">${icon("lock", 13)}</span>`}</div><h3>${l.title}</h3><p>${l.description}</p></div></button>`;
       })
-      .join("")}</div><p class="modehint home-hint">${allDone ? "여섯 단계를 모두 마쳤어요! 원하는 카드를 눌러 다시 연습해보세요." : "열려 있는 단계를 완료하면 다음 단계가 순서대로 열려요."}</p></section>`;
+      .join(
+        "",
+      )}</div><p class="modehint home-hint">${allDone ? "여섯 단계를 모두 마쳤어요! 원하는 카드를 눌러 다시 연습해보세요." : "열려 있는 단계부터 하면 쉬워요. 잠긴 단계도 눌러서 미리 볼 수 있어요."}</p></section>`;
   }
   function curriculum() {
     return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
@@ -726,6 +728,17 @@
   function celebrateCheckin() {
     showModal(
       `<div class="celebration"><button class="celebration-close" data-act="close" aria-label="닫기">${icon("close", 20)}</button><span class="celebration-tag">${streak()}일 연속 학습</span><div class="celebration-lion"><img src="./hy-logo.jpeg" alt="출석을 축하하는 하이리온"></div><div class="celebration-ribbon">${icon("star", 18)} 오늘의 출석 완료 ${icon("star", 18)}</div><h2>오늘도 와줬구나!</h2><p>조금씩 꾸준히,<br>하이리온과 함께 성장하고 있어요.</p><strong class="celebration-points">+10 P</strong><button class="primary" data-act="close">칭찬 힘난다! ${icon("spark", 18)}</button></div>`,
+      true,
+    );
+  }
+  // 부드러운 잠금(12/3): 순서를 권하되 막지는 않는다. 발표에서 5·6단원을 바로 보여 줄 수 있게.
+  // [먼저 ○단계로]는 아직 끝내지 않은 첫 단계로 보낸다. 포인트 규칙은 openLesson 쪽 그대로.
+  function softLockConfirm(id) {
+    const l = lessonBy(id),
+      first = nextLesson();
+    showModal(
+      modalHeader(`${l.id}단계 · ${esc(l.tag)}`, `${l.id}단계를 열기 전에`) +
+        `<div class="modalbody softlock"><p><strong>${first.id}단계를 먼저 하면 더 쉬워요.</strong><br>그래도 열어 볼까요?</p><div class="softlock-actions"><button class="primary" data-act="softLockGo" data-id="${first.id}">먼저 ${first.id}단계로 ${icon("arrow", 15)}</button><button class="outlinebtn" data-act="softLockGo" data-id="${l.id}">그래도 열기</button></div></div>`,
       true,
     );
   }
@@ -1971,8 +1984,13 @@
         go(target.dataset.to);
         break;
       case "lesson":
-        if (target.dataset.locked === "true") return;
         window.speechSynthesis?.cancel();
+        // 부드러운 잠금: 잠긴 카드는 막지 않고 확인 창을 띄운다.
+        if (target.dataset.locked === "true") softLockConfirm(id);
+        else openLesson(id);
+        break;
+      case "softLockGo":
+        closeModal();
         openLesson(id);
         break;
       case "homeMode":
