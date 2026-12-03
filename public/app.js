@@ -31,6 +31,7 @@
     edit: '<path d="m15 4 5 5M4 20l4-1L21 6l-5-5L3 14z"/>',
     download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     settings:
       '<circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1v4l-2 1 2 1v4l3 1 1 3h6l1-3 3-1v-4l2-1-2-1V7l-3-1-1-3z"/>',
   };
@@ -635,25 +636,35 @@
   function shorts() {
     return `<div class="shortsgrid">${clips.map((c, i) => `<button class="shortcard" data-act="clip" data-id="${i}"><div class="shortscene" style="background:${c.color}">${sceneSvg(i)}<span class="sceneplay">${icon("play", 15)}</span></div><div class="shortinfo"><span class="tag ${i === 1 ? "orange" : i === 2 ? "" : "green"}">${c.topic} · 유튜브 쇼츠</span><h3>${c.title}</h3><p>${c.subtitle}</p></div></button>`).join("")}</div><p class="modehint">① 실제 유튜브 쇼츠의 대사 구간을 보고 → ② 등장인물과 짧게 대화하고 → ③ 내가 한 말을 되돌아봐요. 영상 출처(채널)는 장면을 열면 보여요.</p>`;
   }
+  function homeSceneSvg(stepId) {
+    const art =
+      stepId === 1
+        ? '<path d="M52 84V70a33 33 0 0 1 66 0v14" fill="none" stroke="#859d84" stroke-width="6" stroke-linecap="round"/><rect x="44" y="72" width="16" height="30" rx="8" fill="#fbfaf4" stroke="#859d84" stroke-width="2.4"/><rect x="110" y="72" width="16" height="30" rx="8" fill="#fbfaf4" stroke="#859d84" stroke-width="2.4"/><circle cx="76" cy="76" r="6" fill="#bfd3bc"/><circle cx="96" cy="76" r="8" fill="#87a989"/>'
+        : stepId === 2
+          ? '<rect x="44" y="74" width="20" height="30" rx="7" fill="#e5d0ba"/><rect x="74" y="48" width="22" height="56" rx="8" fill="#d49d68"/><rect x="106" y="78" width="20" height="26" rx="7" fill="#e5d0ba"/><circle cx="85" cy="31" r="8" fill="#f1cd77"/><path d="M36 112h98" stroke="#cbb69d" stroke-width="2.2" stroke-linecap="round"/>'
+          : stepId === 3
+            ? '<path d="M28 84q22-36 44 0t44 0t26-18" fill="none" stroke="#9fafd0" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="66" r="8" fill="#fbfaf4" stroke="#9fafd0" stroke-width="2.5"/><circle cx="94" cy="66" r="10" fill="#f4d788" stroke="#c2a457" stroke-width="2"/><circle cx="132" cy="72" r="7" fill="#ced8e8"/>'
+            : stepId === 4
+              ? '<rect x="34" y="72" width="42" height="24" rx="12" fill="#fbfaf4" stroke="#c8b68a" stroke-width="2.4"/><rect x="94" y="72" width="42" height="24" rx="12" fill="#fbfaf4" stroke="#c8b68a" stroke-width="2.4"/><path d="M56 68q29-28 58 0" fill="none" stroke="#87a989" stroke-width="4" stroke-linecap="round"/><circle cx="85" cy="52" r="6" fill="#f1cd77"/>'
+              : stepId === 5
+                ? '<rect x="36" y="42" width="66" height="40" rx="14" fill="#fbfaf4" stroke="#d8a89d" stroke-width="2.4"/><path d="M52 82l-8 13 18-13" fill="#fbfaf4" stroke="#d8a89d" stroke-width="2.2" stroke-linejoin="round"/><rect x="70" y="64" width="66" height="40" rx="14" fill="#f1d5ce" stroke="#c88d80" stroke-width="2.2"/><path d="M54 62h30M86 84h34" stroke="#c88d80" stroke-width="3" stroke-linecap="round"/>'
+                : '<rect x="44" y="38" width="82" height="68" rx="12" fill="#fbfaf4" stroke="#9fbcc8" stroke-width="2.4"/><path d="M85 38v68M56 58h18M56 72h18M96 58h18M96 72h18" stroke="#b8cfd8" stroke-width="2.4" stroke-linecap="round"/><path d="m124 30 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f1cd77"/>';
+    return `<svg viewBox="0 0 170 135" xmlns="http://www.w3.org/2000/svg"><circle cx="148" cy="14" r="16" fill="#fff" opacity=".35"/><circle cx="19" cy="88" r="25" fill="#fff" opacity=".25"/>${art}</svg>`;
+  }
   function home() {
-    const positions = [
-        [45, 86.4],
-        [73, 70.5],
-        [56, 56],
-        [24, 45.5],
-        [40, 31.6],
-        [67, 23.7],
-      ],
-      checked = state.checkins.includes(today());
-    return `<section class="storybook-home"><div class="campus-map" aria-label="하이리온의 여섯 단계 발음 캠퍼스"><img class="campus-art" src="./campus-story.png" alt="벚꽃과 꽃밭, 연못과 학교 사이로 디딤돌 길이 이어지는 하이리온의 봄 캠퍼스"><div class="map-heading"><span>CHAPTER 01</span><h1>나의 발음 캠퍼스</h1><p>작은 디딤돌부터, 한 걸음씩!</p></div><button class="map-progress" data-act="activity" aria-label="학습 진도와 기록 보기">${icon("star", 13)} ${state.completed.length} / 6</button>${lessons
+    const pastels = ["#e9f0e6", "#f6eadf", "#e9edf7", "#f6f0dc", "#f7e6e4", "#e5eff3"],
+      checked = state.checkins.includes(today()),
+      allDone = state.completed.length === lessons.length;
+    return `<section class="learning-page storybook-home"><div class="storybook-pagehead"><span class="paper-tab">${icon("map", 18)} CHAPTER 01</span><h1>나의 발음 캠퍼스</h1><p>작은 디딤돌부터, 한 걸음씩!</p><span class="doodle-spark">✦</span></div><div class="home-status-bar"><button class="home-status-pill" data-act="activity" aria-label="학습 진도와 기록 보기">${icon(allDone ? "check" : "star", 15)} <span>진도 <strong>${state.completed.length} / ${lessons.length}</strong>${allDone ? " 완료" : ""}</span></button><button class="home-status-pill ${checked ? "checked" : "checkin"}" data-act="${checked ? "activity" : "checkin"}" aria-label="${checked ? "오늘 출석 완료, 기록 보기" : "오늘 출석하고 10포인트 받기"}">${icon(checked ? "check" : "star", 15)} <span>${checked ? "오늘도 출석 완료!" : "오늘의 출석 선물 +10"}</span></button></div><div class="home-steps">${lessons
       .map((l, i) => {
         const done = state.completed.includes(l.id),
-          current = l.id === nextLesson().id;
-        return `<button class="stepping-stone ${done ? "stone-done" : ""} ${current ? "stone-current" : ""}" style="--x:${positions[i][0]}%;--y:${positions[i][1]}%" data-act="lesson" data-id="${l.id}" aria-label="${l.id}단계 ${l.title}${done ? ", 완료" : ""}">${current ? '<span class="stone-callout">여기서 시작!</span>' : ""}<span class="stone-number">${done ? icon("check", 30) : l.id}</span><span class="stone-label">${l.tag}</span></button>`;
+          unlocked = l.id === 1 || state.completed.includes(l.id - 1) || done,
+          current = !done && unlocked,
+          locked = !done && !unlocked,
+          tone = done || current ? "green" : "";
+        return `<button class="home-step-card ${done ? "done" : current ? "current" : "locked"}" ${locked ? `data-locked="true" aria-disabled="true" title="${l.id - 1}단계를 완료하면 열려요"` : `data-act="lesson" data-id="${l.id}"`} aria-label="${l.id}단계 ${l.title}, ${l.tag}, 약 ${l.time}분${done ? ", 완료" : current ? ", 지금 학습 가능" : `, 잠금 상태. ${l.id - 1}단계를 완료하면 열려요`}" ><div class="home-step-scene" style="background:${pastels[i]}">${homeSceneSvg(l.id)}<span class="home-step-badge ${done ? "done" : current ? "current" : "locked"}">${done ? icon("check", 15) : "0" + l.id}</span></div><div class="home-step-info"><div class="home-step-meta"><span class="tag ${tone}">${l.id}단계 · ${l.tag}</span><span class="home-step-time">${icon("clock", 11)} ${l.time}분</span>${done ? `<span class="tag green home-state-tag">${icon("check", 11)} 완료</span>` : current ? '<span class="tag home-state-tag current-pill">지금 학습 가능</span>' : `<span class="home-step-lock" aria-hidden="true">${icon("lock", 13)}</span>`}</div><h3>${l.title}</h3><p>${l.description}</p></div></button>`;
       })
-      .join(
-        "",
-      )}<button class="map-checkin ${checked ? "checked" : ""}" data-act="${checked ? "activity" : "checkin"}" aria-label="${checked ? "오늘 출석 완료, 기록 보기" : "오늘 출석하고 10포인트 받기"}">${icon(checked ? "check" : "star", 16)} ${checked ? "오늘도 출석 완료!" : "오늘의 출석 선물 +10"}</button></div><div class="map-caption">디딤돌을 눌러 발음 미션을 시작해보세요.</div></section>`;
+      .join("")}</div><p class="modehint home-hint">${allDone ? "여섯 단계를 모두 마쳤어요! 원하는 카드를 눌러 다시 연습해보세요." : "열려 있는 단계를 완료하면 다음 단계가 순서대로 열려요."}</p></section>`;
   }
   function curriculum() {
     return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
@@ -1960,6 +1971,7 @@
         go(target.dataset.to);
         break;
       case "lesson":
+        if (target.dataset.locked === "true") return;
         window.speechSynthesis?.cancel();
         openLesson(id);
         break;
