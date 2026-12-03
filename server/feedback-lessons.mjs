@@ -15,6 +15,10 @@
 //   1단원 짝은 "feel, fill"처럼 쉼표로 적는다 (듣기 버튼이 "-"를 "마이너스"로 읽을 수 있어서).
 //   (AI가 "Turn on it."처럼 어색한 문장을 만든 적이 있어서, 12/3부터 미리 정한 목록을 쓴다.)
 //   구동사는 "Turn it on."처럼 목적어를 가운데에 둔다. 단원 예시 문장(sample)은 넣지 않는다.
+//
+// shorts: 쇼츠 ②대화하기에서 학생이 말하는 문장 (public/app.js의 clips[].talk.turns[].line과 같게).
+//   ③되돌아보기의 AI 피드백은 이 목록에 있는 문장만 "연습 문장"으로 받는다.
+//   브라우저가 아무 문장이나 보내 프롬프트에 끼워 넣지 못하게 하려는 것이다.
 
 export const feedbackLessons = {
   1: {
@@ -45,6 +49,8 @@ export const feedbackLessons = {
     focus: "stress",
     target: { word: "together", stressed: 1 },
     practiceList: ["another", "remember", "banana", "computer", "tomorrow", "important"],
+    // 점심 약속 장면
+    shorts: ["Sure, I'd love to.", "Then we can walk to the cafeteria together."],
   },
   3: {
     title: "문장의 리듬 익히기",
@@ -86,24 +92,29 @@ export const feedbackLessons = {
       "Take it off.",
       "Hold on.",
     ],
+    // 주말 장면
+    shorts: ["Yes, I am.", "Sounds good! What's it about?"],
   },
   5: {
     title: "쇼츠 대사 섀도잉",
-    sample: "Can I get a cup of tea?",
+    sample: "Do you have coconut milk?",
     goal: "대사를 의미 단위로 묶어 자연스럽게 따라 말하기",
     guide: [
       "대사를 한 구간씩 듣고 멈춘 다음 따라 말해요.",
-      "Can I get / a cup of tea? 처럼 의미 단위로 묶어 말하면 듣는 사람이 이해하기 쉬워요.",
+      "Do you have / coconut milk? 처럼 의미 단위로 묶어 말하면 듣는 사람이 이해하기 쉬워요.",
       "의미 단위 안에서는 쉬지 않고, 단위 사이에서만 짧게 쉬어요.",
-      "예/아니오 질문은 낮게 시작해 올라가는 억양이에요. 특히 마지막 중요한 단어 tea에서 올라가는 게 들리면 질문으로 들려요.",
-      "can은 /kən/으로 약해져요.",
+      "예/아니오 질문은 낮게 시작해 올라가는 억양이에요. coconut milk는 앞 단어 CO-에 힘이 가장 많이 들어가고, 거기서부터 milk까지 올라가는 게 들리면 질문으로 들려요.",
+      "do you는 짧고 가볍게 이어 말해요.",
     ],
     focus: "flow",
     practiceList: [
+      "Do you have oat milk?",
+      "Do you have a smaller size?",
       "Can I get a glass of water?",
       "Could I have a slice of cake?",
-      "Can I get an iced tea?",
     ],
+    // 카페 장면
+    shorts: ["Do you have coconut milk?", "I'll do oat milk.", "Iced, please."],
   },
   6: {
     title: "새로운 상황에서 활용하기",

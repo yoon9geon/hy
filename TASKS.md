@@ -14,12 +14,18 @@ PR 설명에 `Closes #이슈번호`를 적으면 합칠 때 이슈가 자동으�
 
 ## 쇼츠 (B)
 
-- [ ] `const clips`의 장면 3개에 유튜브 쇼츠 임베드 (`https://www.youtube.com/embed/영상ID`, 세로 9:16, 채널 이름 표시)
-  - 카페: `0aPLYCHuv7o` (Rachel's English, at the Cafe) 
-  - 운동: `ig1Ro3N4VUU` (Rachel's English, Soccer Practice)
-  - 주말: `1A4h7uZu7aM` (Rachel's English, Weekend Plans)
-  - 팀원이 영상을 직접 보고 최종 확정할 것
-- [ ] 영상 속 대사 중 따라 말할 한 줄을 정해 장면의 연습 문장으로 연결
+- [x] `const clips`의 장면 3개에 유튜브 쇼츠 임베드 (`https://www.youtube.com/embed/영상ID`, 세로 9:16, 채널 이름 표시)
+  - 카페: `LWRWHesgcIg` (Learn English with Camille, at the coffee shop) → 5단원
+  - 점심 약속(원래 운동): `R-WYkrc6fHg` (Rachel's English, First Day Introductions) → 2단원
+  - 주말: `gY_1hJzxe2o` (English Stories with Sema, Making Weekend Plans) → 4단원
+- [x] 영상 속 대사 중 따라 말할 한 줄을 정해 장면의 연습 문장으로 연결 (카페 대사에 맞춰 5단원 예문 변경)
+- [ ] 대사 구간(start·end 초)을 귀로 듣고 최종 확인 (지금 값은 자막 시점 기준)
+- [x] 쇼츠 ②대화하기(장면 그림 + 말풍선 + TTS, 턴마다 정해진 문장 하나, "Sorry, what?" 되묻기)와 ③되돌아보기 — 카페 3턴, 점심·주말 2턴
+- [x] ③되돌아보기에서 같은 문장을 다시 녹음하면 "지난번 → 이번" 한 줄 비교 (`changeLine` 함수)
+- [ ] (선택) 단원 재도전에도 `changeLine` 연결
+- [ ] 스토리보드 문구 수정: "대사 선택지 중 골라 말하기" → "등장인물의 말에 정해진 대사로 대답하기 (턴마다 발음 포인트 하나)"
+- [ ] 발표 기기(아이폰·Mac Safari)에서 대화 TTS 확인: 3턴 "iced or hot"이 끝에서 내려가는지, 판정 뒤 다음 대사가 자동으로 나오는지
+- [ ] 되묻기 기준(빠진 단어 또는 정확도 60 미만)이 실제 녹음에서 너무 엄하거나 느슨하지 않은지 확인
 
 ## 학습 콘텐츠 (A)
 

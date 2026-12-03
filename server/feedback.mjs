@@ -76,7 +76,8 @@ export function sanitizeAssessment(a) {
 
 // ── 근거 고르기 (AI가 아니라 코드가 한다) ──────────────────────────
 // 결과: 프롬프트의 [평가 결과]에 들어갈 줄들과, 잘한 점 한 줄.
-export function buildEvidence(lessonId, a) {
+// sentence: 쇼츠 대화 문장 (handleFeedback이 허용 목록에서 확인한 것). 없으면 단원 예문.
+export function buildEvidence(lessonId, a, sentence) {
   const lesson = feedbackLessons[lessonId];
   // Azure가 문장에 없는 단어를 "끼워 넣은 단어(Insertion)"로, 못 알아들은 단어를
   // "빠뜨린 단어(Omission, 0점)"로 잡을 때가 있다. 점수 비교와 끊김 계산에서는
@@ -88,7 +89,7 @@ export function buildEvidence(lessonId, a) {
   const scored = words.filter((w) => w.accuracy !== null && w.errorType !== "Omission");
   const lowestWord = scored.reduce((lo, w) => (lo && lo.accuracy <= w.accuracy ? lo : w), null);
 
-  lines.push(`- 연습 ${single ? "단어" : "문장"}: ${lesson.sample}`);
+  lines.push(`- 연습 ${single ? "단어" : "문장"}: ${sentence || lesson.sample}`);
   lines.push(`- 정확도: ${a.metrics.accuracy ?? "없음"}점`);
   if (!single) {
     if (a.metrics.fluency !== null) lines.push(`- 유창성: ${a.metrics.fluency}점`);
@@ -381,6 +382,10 @@ export async function handleFeedback(request, env = {}) {
   if (!feedbackLessons[lessonId]) return json({ message: "단원을 확인해주세요." }, 400);
   const assessment = sanitizeAssessment(body?.assessment);
   if (!assessment) return json({ message: "평가 결과를 확인해주세요." }, 400);
+  // 쇼츠 대화 문장은 허용 목록에 있는 것만 받는다 (아무 글이나 프롬프트에 넣지 않게).
+  const sentence = body?.sentence;
+  if (sentence !== undefined && !feedbackLessons[lessonId].shorts?.includes(sentence))
+    return json({ message: "문장을 확인해주세요." }, 400);
 
   const client =
     request.headers.get("x-nf-client-connection-ip") ||
@@ -388,7 +393,7 @@ export async function handleFeedback(request, env = {}) {
     "unknown";
   if (!allow(client)) return json({ message: "잠시 후 다시 시도해주세요.", reason: "rate" }, 429);
 
-  const { lines, strength, good } = buildEvidence(lessonId, assessment);
+  const { lines, strength, good } = buildEvidence(lessonId, assessment, sentence);
   const model = /^[a-z0-9.-]{3,60}$/.test(env.GEMINI_MODEL || "")
     ? env.GEMINI_MODEL
     : "gemini-3.5-flash-lite";
