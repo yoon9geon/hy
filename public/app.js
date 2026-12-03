@@ -651,6 +651,16 @@
                 : '<rect x="44" y="38" width="82" height="68" rx="12" fill="#fbfaf4" stroke="#9fbcc8" stroke-width="2.4"/><path d="M85 38v68M56 58h18M56 72h18M96 58h18M96 72h18" stroke="#b8cfd8" stroke-width="2.4" stroke-linecap="round"/><path d="m124 30 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f1cd77"/>';
     return `<svg viewBox="0 0 170 135" xmlns="http://www.w3.org/2000/svg"><circle cx="148" cy="14" r="16" fill="#fff" opacity=".35"/><circle cx="19" cy="88" r="25" fill="#fff" opacity=".25"/>${art}</svg>`;
   }
+  // 메인화면 하이리온(12/3): 그림 파일은 그대로 두고 둥근 틀로 얼굴만 보이게 자른다.
+  function homeLion(l) {
+    const msg =
+      state.completed.length === lessons.length
+        ? "여섯 단계 완료! 다시 연습해 봐요."
+        : state.completed.length === 0
+          ? `<b>${l.id}단계</b>부터 같이 들어 봐요!`
+          : `<b>${l.id}단계 · ${esc(l.tag)}</b>, 같이 해 봐요!`;
+    return `<div class="home-lion"><span class="home-lion-face"><img src="./hy-logo.jpeg" alt=""></span><p class="home-lion-bubble">${msg}</p></div>`;
+  }
   function home() {
     const pastels = ["#e9f0e6", "#f6eadf", "#e9edf7", "#f6f0dc", "#f7e6e4", "#e5eff3"],
       checked = state.checkins.includes(today()),
@@ -662,7 +672,9 @@
           current = !done && unlocked,
           locked = !done && !unlocked,
           tone = done || current ? "green" : "";
-        return `<button class="home-step-card ${done ? "done" : current ? "current" : "locked"}" data-act="lesson" data-id="${l.id}"${locked ? ` data-locked="true" title="${nextLesson().id}단계를 먼저 하면 더 쉬워요"` : ""} aria-label="${l.id}단계 ${l.title}, ${l.tag}, 약 ${l.time}분${done ? ", 완료" : current ? ", 지금 학습 가능" : `, 아직 잠긴 단계. ${nextLesson().id}단계를 먼저 하면 더 쉬워요`}" ><div class="home-step-scene" style="background:${pastels[i]}">${homeSceneSvg(l.id)}<span class="home-step-badge ${done ? "done" : current ? "current" : "locked"}">${done ? icon("check", 15) : "0" + l.id}</span></div><div class="home-step-info"><div class="home-step-meta"><span class="tag ${tone}">${l.id}단계 · ${l.tag}</span><span class="home-step-time">${icon("clock", 11)} ${l.time}분</span>${done ? `<span class="tag green home-state-tag">${icon("check", 11)} 완료</span>` : current ? '<span class="tag home-state-tag current-pill">지금 학습 가능</span>' : `<span class="home-step-lock" aria-hidden="true">${icon("lock", 13)}</span>`}</div><h3>${l.title}</h3><p>${l.description}</p></div></button>`;
+        // 하이리온 말풍선: '지금 할 차례'인 카드 바로 위 (모두 끝났으면 첫 카드 위)
+        const lion = (allDone ? i === 0 : l.id === nextLesson().id) ? homeLion(l) : "";
+        return `${lion}<button class="home-step-card ${done ? "done" : current ? "current" : "locked"}" data-act="lesson" data-id="${l.id}"${locked ? ` data-locked="true" title="${nextLesson().id}단계를 먼저 하면 더 쉬워요"` : ""} aria-label="${l.id}단계 ${l.title}, ${l.tag}, 약 ${l.time}분${done ? ", 완료" : current ? ", 지금 학습 가능" : `, 아직 잠긴 단계. ${nextLesson().id}단계를 먼저 하면 더 쉬워요`}" ><div class="home-step-scene" style="background:${pastels[i]}">${homeSceneSvg(l.id)}<span class="home-step-badge ${done ? "done" : current ? "current" : "locked"}">${done ? icon("check", 15) : "0" + l.id}</span></div><div class="home-step-info"><div class="home-step-meta"><span class="tag ${tone}">${l.id}단계 · ${l.tag}</span><span class="home-step-time">${icon("clock", 11)} ${l.time}분</span>${done ? `<span class="tag green home-state-tag">${icon("check", 11)} 완료</span>` : current ? '<span class="tag home-state-tag current-pill">지금 학습 가능</span>' : `<span class="home-step-lock" aria-hidden="true">${icon("lock", 13)}</span>`}</div><h3>${l.title}</h3><p>${l.description}</p></div></button>`;
       })
       .join(
         "",

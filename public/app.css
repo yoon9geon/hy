@@ -5237,3 +5237,45 @@ select:focus {
   flex: 1 1 140px;
   justify-content: center;
 }
+
+/* 메인화면 하이리온 말풍선 (다음 단계 카드 위) */
+.home-lion {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 6px -4px;
+  position: relative;
+  z-index: 2;
+}
+.home-lion-face {
+  width: 50px;
+  height: 50px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  border: 2.5px solid #e3d7bd;
+  box-shadow: 0 3px 0 #e8dcc3;
+}
+.home-lion-face img {
+  display: block;
+  width: 150%;
+  height: 150%;
+  max-width: none;
+  object-fit: cover;
+  margin: -14% 0 0 -25%;
+}
+.home-lion-bubble {
+  margin: 0;
+  padding: 9px 13px;
+  background: #fffdf6;
+  border: 2px solid #d9cba8;
+  border-radius: 16px 16px 16px 4px;
+  box-shadow: 0 3px 0 #ece2cb;
+  color: #5b5040;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.home-lion-bubble b {
+  color: #4f6b47;
+}
