@@ -1025,7 +1025,8 @@
     const max = Math.max(...ys.map((y) => y.durationMs));
     const others = ys.filter((_, i) => i !== s);
     const ratio = ys[s].durationMs / (others.reduce((t, y) => t + y.durationMs, 0) / others.length);
-    const flat = ratio < 1.2;
+    // 화면에 보이는 숫자(소수 첫째 자리)로 판단해서 "1.2배인데 비슷해요"가 나오지 않게 한다.
+    const flat = Math.round(ratio * 10) / 10 < 1.2;
     const boxes = ys
       .map((y, i) => {
         const h = Math.round(24 + (32 * y.durationMs) / max);
