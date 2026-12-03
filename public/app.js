@@ -704,9 +704,19 @@
     const titles = ["먼저 들어요", "소리를 발견해요", "다시 말해요"];
     const row = (i) =>
       `<div class="explainrow"><span>${i + 1}</span><div><h4>${titles[i]}</h4><p>${l.guide[i] || ""}</p></div></div>`;
-    const figure = l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : principleFigure(l.id);
+    // 조음 그림 파일은 배경이 순수한 흰색이라 상자 색과 미세하게 달라 네모가 드러난다.
+    // 파일은 그대로 두고, 이 화면에서만 흰색이 배경색에 녹아들게 한다(multiply).
+    const figure = l.ipa
+      ? mouthModel(ipaData.find((x) => x.id === l.ipa)).replace(
+          "<img ",
+          '<img style="mix-blend-mode:multiply" ',
+        )
+      : principleFigure(l.id);
+    // 듣기 / 보고 발견하기 / 다시 말하기를 점선으로 나눈다.
+    const divider =
+      '<hr style="border:0;border-top:1.5px dashed #e5d8bc;margin:18px 4px" aria-hidden="true">';
     const sayAgain = `<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}" style="margin-top:10px">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
-    return `<div class="explainrows">${row(0)}</div><div style="margin:12px 0 16px">${figure}</div><div class="explainrows">${row(1)}${row(2)}</div>${sayAgain}`;
+    return `<div class="explainrows">${row(0)}</div>${divider}<div style="margin:0 0 12px">${figure}</div><div class="explainrows">${row(1)}</div>${divider}<div class="explainrows">${row(2)}</div>${sayAgain}`;
   }
   function lessonModal() {
     const l = practiceObject();
