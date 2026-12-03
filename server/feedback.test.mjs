@@ -7,13 +7,14 @@ import {
   buildEvidence,
   buildPrompt,
   checkAnswer,
+  checkPicks,
   allow,
   resetLimits,
   showIpa,
 } from "./feedback.mjs";
 import { readFileSync } from "node:fs";
 import { handleApi } from "./assessment.mjs";
-import { feedbackLessons, pickPractice } from "./feedback-lessons.mjs";
+import { feedbackLessons, pickPractice, bankFor, shortlist } from "./feedback-lessons.mjs";
 
 test("연습 목록: 단원마다 3개 이상, 단원 예시 문장 없음, 영어만, 구동사는 목적어를 가운데에", () => {
   for (const [id, l] of Object.entries(feedbackLessons)) {
@@ -409,4 +410,181 @@ test("/api/config가 feedbackEnabled를 알려 준다", async () => {
   assert.equal((await on.json()).feedbackEnabled, true);
   const off = await handleApi(new Request("https://site.test/api/config"), {});
   assert.equal((await off.json()).feedbackEnabled, false);
+});
+
+// ── AI 문항 은행 (12/3) ─────────────────────────────────────────
+test("문항 은행: 검수 통과 55개, 겹침 없음, 단원 예문·연습 목록과 안 겹침, 영어만", () => {
+  const all = Object.values(feedbackLessons).flatMap((l) => l.bank || []);
+  assert.equal(all.length, 55);
+  const texts = all.map((x) => x.text);
+  assert.equal(new Set(texts).size, 55);
+  const samples = Object.values(feedbackLessons).map((l) => l.sample);
+  const practice = Object.values(feedbackLessons).flatMap((l) => l.practiceList);
+  texts.forEach((t) => {
+    assert.match(t, /^[\x20-\x7e]+$/);
+    assert.ok(!samples.includes(t), `예문과 겹침: ${t}`);
+    assert.ok(!practice.includes(t), `연습 목록과 겹침: ${t}`);
+  });
+  // 검수에서 떨어진 문항은 없어야 한다
+  for (const out of ["week, wick", "team, Tim", "these, this", "address", "Here's a potato."])
+    assert.ok(!texts.includes(out), out);
+  assert.equal(feedbackLessons[6].bank, undefined); // 6단원은 1~5단원 은행에서
+  const chunk = bankFor(5, "chunk").map((x) => x.text);
+  assert.equal(chunk.length, 5);
+  assert.ok(chunk.includes("Can I get it to go?")); // Can I get it / to go?
+  assert.ok(!chunk.includes("Are you open on Sunday?")); // open‿on은 이어 말해야 해서 경계 없음
+});
+
+test("문항 은행: 태그마다 후보 5개 이상, 후보는 최대 8개", () => {
+  const tags = ["iː", "stress", "reduction", "weak-form", "gap", "flap", "chunk", "rise"];
+  for (const t of tags) assert.ok(bankFor(6, t).length >= 5, t);
+  for (const l of Object.values(feedbackLessons)) assert.ok(tags.includes(l.defaultTag));
+  assert.equal(shortlist(2, "stress").length, 8); // 13개 중 8개
+  assert.equal(shortlist(2, "reduction").length, 5);
+  assert.deepEqual(shortlist(1, "stress"), []); // 1단원 은행에는 강세 문항이 없음
+  assert.ok(shortlist(6, "flap").every((t) => bankFor(4, "flap").some((x) => x.text === t)));
+});
+
+const syl = (word, durs) => ({
+  word,
+  accuracy: 85,
+  syllables: durs.map((durationMs) => ({ accuracy: 85, durationMs })),
+});
+
+test("약점 태그: 단원마다 Azure 결과로 코드가 정한다", () => {
+  const tag = (id, a, sentence) => buildEvidence(id, sanitizeAssessment(a), sentence).tag;
+  // 1단원: /iː/가 낮으면 iː
+  assert.equal(tag(1, seat), "iː");
+  // 2단원: to-가 강세 음절만큼 길면 reduction, 강세 음절만 짧으면 stress, 괜찮으면 기본
+  const m = { accuracy: 85, fluency: 80, prosody: 70 };
+  assert.equal(tag(2, { metrics: m, words: [syl("together", [250, 260, 200])] }), "reduction");
+  assert.equal(tag(2, { metrics: m, words: [syl("together", [150, 200, 220])] }), "stress");
+  assert.equal(tag(2, { metrics: m, words: [syl("together", [120, 300, 180])] }), "stress");
+  // 3단원: 기능어가 길면 weak-form
+  const rhythm = (fn) => ({
+    metrics: m,
+    words: ["i'd", "like", "a", "cup", "of", "tea", "please"].map((word) => ({
+      word,
+      accuracy: 85,
+      durationMs: ["a", "of"].includes(word) ? fn : 300,
+    })),
+  });
+  assert.equal(tag(3, rhythm(240)), "weak-form");
+  assert.equal(tag(3, rhythm(100)), "weak-form"); // 문제 없으면 기본 태그
+  // 4단원: it‖up 끊김은 flap, pick‖it 끊김은 gap
+  assert.equal(tag(4, pickItUp), "gap");
+  const flap = structuredClone(pickItUp);
+  flap.words[1].break.errorTypes = [];
+  flap.words[1].accuracy = 95;
+  flap.words[2].break = { errorTypes: ["UnexpectedBreak"] };
+  assert.equal(tag(4, flap), "flap");
+  const lowIt = structuredClone(flap);
+  lowIt.words[2].break.errorTypes = [];
+  lowIt.words[1].accuracy = 60; // 끊김 없이 it 점수만 낮음
+  assert.equal(tag(4, lowIt), "flap");
+  // 5단원: 의미 단위 안 끊김은 chunk, 평평한 억양은 rise
+  const dyh = (breakAt, monotone) => ({
+    metrics: m,
+    words: ["Do", "you", "have", "coconut", "milk"].map((word, i) => ({
+      word,
+      accuracy: 90,
+      break: { errorTypes: i === breakAt ? ["UnexpectedBreak"] : [] },
+      intonation: { errorTypes: monotone && i === 4 ? ["Monotone"] : [] },
+    })),
+  });
+  assert.equal(tag(5, dyh(1, false)), "chunk"); // do ‖ you
+  assert.equal(tag(5, dyh(3, true)), "rise"); // have ‖ coconut는 단위 사이라 괜찮음
+  // 쇼츠 문장은 기준 단어가 없을 수 있어 단원 기본 태그
+  assert.equal(tag(5, dyh(1, false), "Iced, please."), "rise");
+  // 6단원: 끊김·강세·억양 중 가장 많이 벗어난 것
+  const six = (gapMs, steadDur, monotone) => ({
+    metrics: m,
+    words: [
+      { word: "could", accuracy: 90, offsetMs: 0, durationMs: 200 },
+      { word: "i", accuracy: 90, offsetMs: 200 + gapMs, durationMs: 100 },
+      { word: "have", accuracy: 90, offsetMs: 400 + gapMs, durationMs: 150 },
+      { word: "juice", accuracy: 90, offsetMs: 560 + gapMs, durationMs: 300 },
+      {
+        ...syl("instead", [200, steadDur]),
+        offsetMs: 870 + gapMs,
+        durationMs: 200 + steadDur,
+        intonation: { errorTypes: monotone ? ["Monotone"] : [] },
+      },
+    ],
+  });
+  assert.equal(tag(6, six(900, 300, false)), "gap");
+  assert.equal(tag(6, six(0, 150, false)), "stress");
+  assert.equal(tag(6, six(0, 300, true)), "rise");
+});
+
+test("프롬프트: 연습 후보를 번호로 보내고, 영어 문장을 새로 쓰지 말라고 한다", () => {
+  const p = buildPrompt(1, ["- x"], false, ["reach, rich", "deep, dip"]);
+  assert.match(p, /\[연습 후보\]\n1\. reach, rich\n2\. deep, dip/);
+  assert.match(p, /영어 문장을 새로 쓰지 않아요/);
+  assert.doesNotMatch(buildPrompt(1, ["- x"]), /연습 후보/);
+});
+
+test("번호 검사: 후보 안의 서로 다른 번호 2개와 짧은 이유만 받는다", () => {
+  const c = ["reach, rich", "deep, dip", "cheap, chip"];
+  const ok = { picks: [3, 1], pickReason: "/iː/가 /ɪ/에 가깝게 들려서 모음만 다른 짝을 골랐어요." };
+  assert.deepEqual(checkPicks(ok, c), {
+    practice: ["cheap, chip", "reach, rich"],
+    pickReason: ok.pickReason,
+  });
+  assert.equal(checkPicks({ ...ok, picks: [1, 4] }, c), null); // 없는 번호
+  assert.equal(checkPicks({ ...ok, picks: [0, 1] }, c), null);
+  assert.equal(checkPicks({ ...ok, picks: [2, 2] }, c), null); // 같은 번호
+  assert.equal(checkPicks({ ...ok, picks: [1] }, c), null);
+  assert.equal(checkPicks({ ...ok, picks: ["1", "2"] }, c), null);
+  assert.equal(checkPicks({ ...ok, picks: [1.5, 2] }, c), null);
+  assert.equal(checkPicks({ ...ok, pickReason: "" }, c), null);
+  assert.equal(checkPicks({ ...ok, pickReason: "원어민처럼 들리게 골랐어요." }, c), null);
+  assert.equal(checkPicks({ ...ok, pickReason: "모음 짝을 골랐어." }, c), null); // 반말
+  assert.equal(checkPicks({ ...ok, pickReason: "가".repeat(80) + "요" }, c), null); // 너무 김
+  assert.equal(
+    checkPicks({ ...ok, pickReason: "Try saying I need to sleep now 문장을 연습해요." }, c),
+    null,
+  ); // 영어 문장을 새로 씀
+  assert.equal(checkPicks({}, c), null);
+});
+
+test("성공: Gemini가 고른 은행 문항과 이유를 돌려주고, 번호가 틀리면 지금처럼 무작위", async () => {
+  resetLimits();
+  const reason = "/iː/가 /ɪ/와 잘 구별되지 않아서 모음만 다른 짝을 골랐어요.";
+  await withGemini(
+    () => geminiText(JSON.stringify({ ...goodAnswer, picks: [2, 1], pickReason: reason })),
+    async (calls) => {
+      const res = await handleFeedback(req({ lesson: 1, assessment: seat }), env);
+      assert.equal(res.status, 200);
+      const body = await res.json();
+      const prompt = calls[0].body.contents[0].parts[0].text;
+      const list = [...prompt.matchAll(/^(\d)\. (.+)$/gm)].map((x) => x[2]);
+      assert.ok(list.length >= 5 && list.length <= 8);
+      list.forEach((t) => assert.ok(bankFor(1, "iː").some((x) => x.text === t)));
+      assert.deepEqual(body.practice, [list[1], list[0]]);
+      assert.equal(body.pickReason, reason);
+      assert.deepEqual(calls[0].body.generationConfig.responseJsonSchema.properties.picks, {
+        type: "array",
+        items: { type: "integer" },
+      });
+    },
+  );
+  await withGemini(
+    () => geminiText(JSON.stringify({ ...goodAnswer, picks: [9, 1], pickReason: reason })),
+    async () => {
+      const res = await handleFeedback(req({ lesson: 1, assessment: seat }), env);
+      assert.equal(res.status, 200); // 피드백 카드는 그대로
+      const body = await res.json();
+      assert.equal(body.pickReason, undefined);
+      body.practice.forEach((p) => assert.ok(feedbackLessons[1].practiceList.includes(p)));
+    },
+  );
+});
+
+test("화면: 다시 연습 아래에 고른 이유 한 줄 (이유가 없으면 숨김)", () => {
+  const src = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  assert.match(
+    src,
+    /f\.pickReason \? `<p class="subtle"[^`]*>이 문장을 고른 이유: \$\{esc\(f\.pickReason\)\}/,
+  );
 });

@@ -1,6 +1,6 @@
 // /api/feedback: Azure 발음 평가 결과로 Gemini에게 짧은 한국어 피드백을 받는다.
 // 녹음 파일은 보내지 않고 숫자와 단어만 보낸다. 실패하면 화면이 고정 안내 카드를 보여 준다.
-import { feedbackLessons, exampleFor, pickPractice } from "./feedback-lessons.mjs";
+import { feedbackLessons, exampleFor, pickPractice, shortlist } from "./feedback-lessons.mjs";
 
 const GEMINI_TIMEOUT_MS = 8500; // Netlify 함수는 10초에 끊기므로 그보다 먼저 포기한다.
 const PER_CLIENT_PER_MINUTE = 6;
@@ -106,6 +106,7 @@ export function buildEvidence(lessonId, a, sentence) {
   // Azure는 크게 끊어 읽어도 끊김 표시를 하지 않을 때가 있었다 (12/2 시험).
   const measureGaps = lesson.focus === "linking" || lesson.focus === "weakest";
   const breaks = [];
+  const breakPairs = []; // 약점 태그용: { prev, word, gapMs }
   words.forEach((w, i) => {
     if (i === 0) return;
     const prev = words[i - 1];
@@ -114,10 +115,12 @@ export function buildEvidence(lessonId, a, sentence) {
       prev.offsetMs !== null && prev.durationMs !== null && w.offsetMs !== null
         ? w.offsetMs - (prev.offsetMs + prev.durationMs)
         : null;
-    if (w.unexpectedBreak || (measureGaps && gap !== null && gap >= 300))
+    if (w.unexpectedBreak || (measureGaps && gap !== null && gap >= 300)) {
+      breakPairs.push({ prev: prev.word, word: w.word, gapMs: gap });
       breaks.push(
         `${prev.word} ‖ ${w.word} 사이${gap !== null && gap >= 300 ? ` (${(gap / 1000).toFixed(1)}초 쉼)` : ""}`,
       );
+    }
   });
   const missing = words.filter((w, i) => i > 0 && w.missingBreak).map((w) => w.word);
   const monotone = words.some((w) => w.monotone);
@@ -166,12 +169,9 @@ export function buildEvidence(lessonId, a, sentence) {
 
   if (focusType === "stress") {
     const w = words.find((x) => x.word === lesson.target.word) || lowestWord;
-    const ys = w?.syllables?.filter((y) => y.durationMs) || [];
+    const { ys, ratio } = stressRatio(w, lesson.target.stressed);
     const s = lesson.target.stressed;
-    if (ys.length > s) {
-      const others = ys.filter((_, i) => i !== s);
-      const avg = others.reduce((t, y) => t + y.durationMs, 0) / others.length;
-      const ratio = Math.round((ys[s].durationMs / avg) * 100) / 100;
+    if (ratio !== null) {
       lines.push(
         `- 음절 길이: ${ys.map((y, i) => `${i + 1}번째 ${y.durationMs}ms`).join(", ")} (강세 음절은 ${s + 1}번째)`,
       );
@@ -236,6 +236,12 @@ export function buildEvidence(lessonId, a, sentence) {
     }
   }
 
+  // 약점 태그: 문항 은행에서 어떤 문항을 후보로 보낼지 코드가 정한다.
+  // 쇼츠 문장처럼 단원 예문이 아닌 문장은 기준 단어가 없을 수 있어서 단원 기본 태그를 쓴다.
+  let tag = lesson.defaultTag;
+  if (!sentence || sentence === lesson.sample)
+    tag = weakTag(lesson, { words, unitIssue, breakPairs, monotone, missing }) || lesson.defaultTag;
+
   // 고칠 곳이 없으면 카드를 "잘했을 때" 모드로 보여 준다.
   // 기준: 끊김 없음, 빠뜨린 단어 없음, 단어 점수 모두 85 이상
   // (한 단어면 끝 파열음을 뺀 소리 점수도 모두 80 이상)
@@ -252,7 +258,65 @@ export function buildEvidence(lessonId, a, sentence) {
     );
   else lines.push(`- 코드가 고른 고칠 곳: ${focus || "가장 낮은 점수의 단어"}`);
 
-  return { lines, strength: strengthLine(words, single), good };
+  return { lines, strength: strengthLine(words, single), good, tag };
+}
+
+// 강세 음절 길이 ÷ 나머지 음절 평균. 음절 정보가 모자라면 ratio는 null.
+function stressRatio(w, s) {
+  const ys = w?.syllables?.filter((y) => y.durationMs) || [];
+  if (ys.length <= s) return { ys, ratio: null };
+  const others = ys.filter((_, i) => i !== s);
+  const avg = others.reduce((t, y) => t + y.durationMs, 0) / others.length;
+  return { ys, ratio: Math.round((ys[s].durationMs / avg) * 100) / 100 };
+}
+
+// 단원별 약점 태그 (프로젝트 문서 "AI-문항은행-후보와-검수"의 표). 문제가 없으면 null.
+function weakTag(lesson, { words, unitIssue, breakPairs, monotone }) {
+  const find = (x) => words.find((w) => w.word === x);
+  switch (lesson.focus) {
+    case "phoneme":
+      return unitIssue ? "iː" : null;
+    case "stress": {
+      const { ys, ratio } = stressRatio(find(lesson.target.word), lesson.target.stressed);
+      if (ratio === null) return null;
+      const s = lesson.target.stressed;
+      // 강세 없는 to-가 강세 음절만큼 길면 줄여 말하기(reduction) 문제로 본다.
+      if (s > 0 && ys[0].durationMs >= ys[s].durationMs * 0.8) return "reduction";
+      return ratio < 1.2 ? "stress" : null;
+    }
+    case "rhythm":
+      return unitIssue ? "weak-form" : null;
+    case "linking": {
+      const [a, b] = lesson.flapPair;
+      const flapBreak = breakPairs.some((x) => x.prev === a && x.word === b);
+      // 순서: it‖up 끊김 → 다른 끊김 → it 점수가 낮음 (피드백이 짚는 끊김과 맞추려고)
+      if (flapBreak) return "flap";
+      if (breakPairs.length) return "gap";
+      const flapWord = find(a);
+      return flapWord && flapWord.accuracy !== null && flapWord.accuracy < 80 ? "flap" : null;
+    }
+    case "flow": {
+      const unitOf = (x) => lesson.units.findIndex((u) => u.includes(x));
+      const inside = breakPairs.some(
+        (x) => unitOf(x.prev) !== -1 && unitOf(x.prev) === unitOf(x.word),
+      );
+      if (inside) return "chunk";
+      return monotone ? "rise" : null;
+    }
+    case "weakest": {
+      // 6단원: 끊김·강세·억양 가운데 기준을 가장 많이 벗어난 것 (1을 넘으면 문제)
+      const worst = Math.max(0, ...breakPairs.map((x) => x.gapMs ?? 300));
+      const { ratio } = stressRatio(find(lesson.target.word), lesson.target.stressed);
+      const scores = [
+        ["gap", worst / 300],
+        ["stress", ratio ? 1.2 / ratio : 0],
+        ["rise", monotone ? 1.1 : 0],
+      ].filter(([, v]) => v >= 1);
+      scores.sort((x, y) => y[1] - x[1]);
+      return scores[0]?.[0] || null;
+    }
+  }
+  return null;
 }
 
 // 잘한 점 한 줄은 AI가 아니라 코드가 만든다 (가장 높은 단어나 소리).
@@ -284,7 +348,8 @@ const SYSTEM = [
   '고칠 곳은 하나만 골라요. [평가 결과]의 "코드가 고른 고칠 곳"을 따르세요. 점수를 그대로 반복하지 않아요.',
 ].join("\n");
 
-export function buildPrompt(lessonId, evidenceLines, good = false) {
+// candidates: 은행에서 코드가 뽑은 연습 후보 (번호는 1부터).
+export function buildPrompt(lessonId, evidenceLines, good = false, candidates = []) {
   const lesson = feedbackLessons[lessonId];
   const ex = exampleFor(lessonId);
   return [
@@ -305,6 +370,15 @@ export function buildPrompt(lessonId, evidenceLines, good = false) {
           "- location: 고칠 곳 하나를 짧게 (40자 이내)",
           "- reasonAndFix: 왜 그렇게 들렸는지와 고치는 방법을 2~3문장으로. 단원 설명의 한국어 습관과 연결해요.",
         ]),
+    ...(candidates.length
+      ? [
+          "- picks: 아래 [연습 후보]에서 이 학생에게 가장 도움이 될 번호 2개. 목록의 번호만 써요.",
+          "- pickReason: 그 2개를 고른 이유 한 줄 (50자 이내, ~해요 말투). [평가 결과]와 연결해요. 영어 문장을 새로 쓰지 않아요.",
+          "",
+          "[연습 후보]",
+          ...candidates.map((t, i) => `${i + 1}. ${t}`),
+        ]
+      : []),
     "",
     "[답 예시 - 이런 말투와 길이로, 내용은 베끼지 말고]",
     JSON.stringify(ex),
@@ -316,9 +390,11 @@ const SCHEMA = {
   properties: {
     location: { type: "string" },
     reasonAndFix: { type: "string" },
+    picks: { type: "array", items: { type: "integer" } },
+    pickReason: { type: "string" },
   },
-  required: ["location", "reasonAndFix"],
-  propertyOrdering: ["location", "reasonAndFix"],
+  required: ["location", "reasonAndFix", "picks", "pickReason"],
+  propertyOrdering: ["location", "reasonAndFix", "picks", "pickReason"],
 };
 
 // 답 검사: 칸이 비었거나, 너무 길거나, 쓰지 말라고 한 말이 있으면 실패로 본다.
@@ -334,6 +410,21 @@ export function checkAnswer(x) {
   const sentences = reasonAndFix.split(/(?<=[.!?])\s+/);
   if (sentences.some((s) => BANMAL.test(s) && !/요\s*[.!]?\s*$/.test(s))) return null;
   return { location, reasonAndFix };
+}
+
+// 고른 번호 검사: 후보 안의 서로 다른 번호 2개와 짧은 이유 한 줄일 때만 받는다.
+// 받으면 { practice, pickReason }, 아니면 null (그때는 practiceList에서 무작위로 고른다).
+export function checkPicks(x, candidates) {
+  const picks = Array.isArray(x?.picks) ? x.picks : [];
+  if (picks.length !== 2 || picks[0] === picks[1]) return null;
+  if (!picks.every((n) => Number.isInteger(n) && n >= 1 && n <= candidates.length)) return null;
+  const pickReason = typeof x.pickReason === "string" ? x.pickReason.trim() : "";
+  if (!pickReason || pickReason.length > 80) return null;
+  if (BANNED.test(pickReason)) return null;
+  if (!/요\s*[.!]?$/.test(pickReason)) return null;
+  // 영어 단어가 4개 넘게 이어지면 문장을 새로 쓴 것으로 본다.
+  if (/(?:[A-Za-z'’-]+[\s,]+){4}[A-Za-z'’-]+/.test(pickReason)) return null;
+  return { practice: picks.map((n) => candidates[n - 1]), pickReason };
 }
 
 // ── 짧은 시간 많은 호출 막기 ────────────────────────────────────────
@@ -393,7 +484,8 @@ export async function handleFeedback(request, env = {}) {
     "unknown";
   if (!allow(client)) return json({ message: "잠시 후 다시 시도해주세요.", reason: "rate" }, 429);
 
-  const { lines, strength, good } = buildEvidence(lessonId, assessment, sentence);
+  const { lines, strength, good, tag } = buildEvidence(lessonId, assessment, sentence);
+  const candidates = shortlist(lessonId, tag);
   const model = /^[a-z0-9.-]{3,60}$/.test(env.GEMINI_MODEL || "")
     ? env.GEMINI_MODEL
     : "gemini-3.5-flash-lite";
@@ -414,7 +506,9 @@ export async function handleFeedback(request, env = {}) {
         headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM }] },
-          contents: [{ role: "user", parts: [{ text: buildPrompt(lessonId, lines, good) }] }],
+          contents: [
+            { role: "user", parts: [{ text: buildPrompt(lessonId, lines, good, candidates) }] },
+          ],
           generationConfig: {
             responseMimeType: "application/json",
             responseJsonSchema: SCHEMA,
@@ -461,8 +555,16 @@ export async function handleFeedback(request, env = {}) {
       console.log("feedback: answer rejected", JSON.stringify(parsed).slice(0, 400));
       return json({ message: "AI 답 형식이 맞지 않아요.", reason: "format" }, 502);
     }
-    // 연습 문장은 AI가 아니라 단원별 목록에서 코드가 고른다.
-    return json({ strength, good, ...answer, practice: pickPractice(lessonId) });
+    // 연습 문장: AI는 검수된 은행 후보에서 번호만 고른다. 번호가 이상하면 지금처럼 무작위.
+    const picked = checkPicks(parsed, candidates);
+    if (!picked)
+      console.log("feedback: picks rejected", String(JSON.stringify(parsed?.picks)).slice(0, 60));
+    return json({
+      strength,
+      good,
+      ...answer,
+      ...(picked || { practice: pickPractice(lessonId) }),
+    });
   } catch {
     console.log("feedback: timeout or network");
     return json({ message: "AI 피드백이 늦어지고 있어요.", reason: "timeout" }, 504);
