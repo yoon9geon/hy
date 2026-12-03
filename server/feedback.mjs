@@ -1,6 +1,6 @@
 // /api/feedback: Azure 발음 평가 결과로 Gemini에게 짧은 한국어 피드백을 받는다.
 // 녹음 파일은 보내지 않고 숫자와 단어만 보낸다. 실패하면 화면이 고정 안내 카드를 보여 준다.
-import { feedbackLessons, exampleFor } from "./feedback-lessons.mjs";
+import { feedbackLessons, exampleFor, pickPractice } from "./feedback-lessons.mjs";
 
 const GEMINI_TIMEOUT_MS = 8500; // Netlify 함수는 10초에 끊기므로 그보다 먼저 포기한다.
 const PER_CLIENT_PER_MINUTE = 6;
@@ -204,7 +204,9 @@ export function buildEvidence(lessonId, a) {
           .map((w) => `${w.word} ${w.durationMs}ms`)
           .join(", ")}`,
       );
-      lines.push(`- 기능어(a, of) 평균 길이는 내용어(cup, tea) 평균의 ${ratio}%`);
+      lines.push(
+        `- 기능어(${lesson.target.function.join(", ")}) 평균 길이는 내용어(${lesson.target.content.join(", ")}) 평균의 ${ratio}%`,
+      );
       unitIssue = ratio >= 70;
       focus =
         ratio >= 70
@@ -273,6 +275,7 @@ const SYSTEM = [
   '모든 문장을 "~해요" 말투로 써요. 반말("~해", "~봐")은 쓰지 않아요.',
   "[평가 결과]와 [단원 설명]에 있는 내용만 근거로 써요. 단원 설명에 없는 발음 원리는 새로 만들지 않아요.",
   "결과 데이터로 확인할 수 없는 입 모양이나 원인은 단정하지 않아요.",
+  "영어 단어 뒤에 조사를 바로 붙이지 않아요. 'it 소리', 'pick이라는 단어', 'up 단어의 모음'처럼 써요.",
   "[평가 결과]에 없는 문제(끊김, 습관 등)가 있었다고 말하지 않아요. 단원 설명의 습관은 결과에 그 문제가 있을 때만 이유로 써요.",
   '기준은 듣는 사람이 알아듣기 쉬운지예요. "원어민", "정답", "완벽" 같은 말은 쓰지 않아요.',
   "단어 끝 /t/처럼 끝소리를 약하게 내는 것은 오류로 다루지 않아요.",
@@ -301,7 +304,6 @@ export function buildPrompt(lessonId, evidenceLines, good = false) {
           "- location: 고칠 곳 하나를 짧게 (40자 이내)",
           "- reasonAndFix: 왜 그렇게 들렸는지와 고치는 방법을 2~3문장으로. 단원 설명의 한국어 습관과 연결해요.",
         ]),
-    `- practice: ${lesson.practice}. 영어만 쓰고, ${lesson.avoid.join(", ")}는 쓰지 않아요.`,
     "",
     "[답 예시 - 이런 말투와 길이로, 내용은 베끼지 말고]",
     JSON.stringify(ex),
@@ -313,10 +315,9 @@ const SCHEMA = {
   properties: {
     location: { type: "string" },
     reasonAndFix: { type: "string" },
-    practice: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 2 },
   },
-  required: ["location", "reasonAndFix", "practice"],
-  propertyOrdering: ["location", "reasonAndFix", "practice"],
+  required: ["location", "reasonAndFix"],
+  propertyOrdering: ["location", "reasonAndFix"],
 };
 
 // 답 검사: 칸이 비었거나, 너무 길거나, 쓰지 말라고 한 말이 있으면 실패로 본다.
@@ -326,17 +327,12 @@ export function checkAnswer(x) {
   if (!x || typeof x !== "object") return null;
   const location = typeof x.location === "string" ? x.location.trim() : "";
   const reasonAndFix = typeof x.reasonAndFix === "string" ? x.reasonAndFix.trim() : "";
-  const practice = Array.isArray(x.practice)
-    ? x.practice.map((p) => (typeof p === "string" ? p.trim() : "")).filter(Boolean)
-    : [];
   if (!location || location.length > 60) return null;
   if (!reasonAndFix || reasonAndFix.length > 320) return null;
-  if (practice.length < 1 || practice.length > 3) return null;
-  if (practice.some((p) => p.length > 60 || !/^[\x20-\x7e]+$/.test(p))) return null;
   if (BANNED.test(location + reasonAndFix)) return null;
   const sentences = reasonAndFix.split(/(?<=[.!?])\s+/);
   if (sentences.some((s) => BANMAL.test(s) && !/요\s*[.!]?\s*$/.test(s))) return null;
-  return { location, reasonAndFix, practice: practice.slice(0, 2) };
+  return { location, reasonAndFix };
 }
 
 // ── 짧은 시간 많은 호출 막기 ────────────────────────────────────────
@@ -460,7 +456,8 @@ export async function handleFeedback(request, env = {}) {
       console.log("feedback: answer rejected", JSON.stringify(parsed).slice(0, 400));
       return json({ message: "AI 답 형식이 맞지 않아요.", reason: "format" }, 502);
     }
-    return json({ strength, good, ...answer });
+    // 연습 문장은 AI가 아니라 단원별 목록에서 코드가 고른다.
+    return json({ strength, good, ...answer, practice: pickPractice(lessonId) });
   } catch {
     console.log("feedback: timeout or network");
     return json({ message: "AI 피드백이 늦어지고 있어요.", reason: "timeout" }, 504);

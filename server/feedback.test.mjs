@@ -12,6 +12,30 @@ import {
   showIpa,
 } from "./feedback.mjs";
 import { handleApi } from "./assessment.mjs";
+import { feedbackLessons, pickPractice } from "./feedback-lessons.mjs";
+
+test("연습 목록: 단원마다 3개 이상, 단원 예시 문장 없음, 영어만, 구동사는 목적어를 가운데에", () => {
+  for (const [id, l] of Object.entries(feedbackLessons)) {
+    assert.ok(l.practiceList.length >= 3, `${id}단원 목록이 짧음`);
+    assert.ok(!l.practiceList.includes(l.sample), `${id}단원 예시 문장이 들어 있음`);
+    l.practiceList.forEach((p) => assert.match(p, /^[\x20-\x7e]+$/));
+    const twice = pickPractice(Number(id));
+    assert.equal(new Set(twice).size, 2);
+  }
+  assert.ok(feedbackLessons[4].practiceList.includes("Turn it on."));
+  assert.ok(!feedbackLessons[4].practiceList.some((p) => /Turn on it/.test(p)));
+});
+
+test("단원 설명 보강 (수업 PPT 4·6·7주차)", () => {
+  const g = (id) => feedbackLessons[id].guide.join(" ");
+  assert.match(g(1), /긴장모음\(tense\)/);
+  assert.doesNotMatch(g(1), /과하게 벌리지/);
+  assert.match(g(2), /\/tə\//);
+  assert.deepEqual(feedbackLessons[3].target.content, ["like", "cup", "tea", "please"]);
+  assert.match(g(4), /플랩 \[ɾ\]/);
+  assert.match(g(5), /tea에서 올라가는/);
+  assert.match(g(6), /juice가 대조·새 정보라 가장 두드러져요\(tonic accent\)/);
+});
 
 // 12/2 실제 녹음: 1단원 seat를 sit처럼 읽음
 const seat = {
@@ -205,21 +229,22 @@ test("3단원: 기능어와 내용어 길이 비율을 코드가 계산한다", 
       ["cup", 300],
       ["of", 240],
       ["tea", 300],
-      ["please", 400],
+      ["please", 300],
     ].map(([word, durationMs]) => ({ word, accuracy: 85, durationMs })),
   };
   const text = buildEvidence(3, sanitizeAssessment(a)).lines.join("\n");
-  assert.match(text, /내용어\(cup, tea\) 평균의 70%/);
+  assert.match(text, /내용어\(like, cup, tea, please\) 평균의 73%/);
   assert.match(text, /기능어가 내용어와 비슷하게 길어요/);
   assert.equal(buildEvidence(3, sanitizeAssessment(a)).good, false); // 점수가 높아도 리듬 문제는 고칠 곳
 });
 
 test("프롬프트: 다른 단원 예시, 단정 금지, 금지 단어 규칙", () => {
   const p1 = buildPrompt(1, ["- x"]);
-  assert.match(p1, /pick과 it 사이의 연결/); // 1단원에는 4단원 예시
+  assert.match(p1, /pick ‖ it 사이의 연결/); // 1단원에는 4단원 예시
   const p4 = buildPrompt(4, ["- x"]);
-  assert.match(p4, /seat의 모음/); // 4단원에는 1단원 예시
-  assert.doesNotMatch(p4, /pick과 it 사이의 연결/);
+  assert.match(p4, /seat 단어의 모음/); // 4단원에는 1단원 예시
+  assert.doesNotMatch(p4, /pick ‖ it 사이의 연결/);
+  assert.doesNotMatch(p4, /practice/); // 연습 문장은 AI에게 맡기지 않음
 });
 
 test("이상한 값은 버린다 (프롬프트에 끼워 넣기 방지)", () => {
@@ -235,12 +260,14 @@ test("이상한 값은 버린다 (프롬프트에 끼워 넣기 방지)", () => 
   assert.equal(sanitizeAssessment({ words: "x" }), null);
 });
 
-test("답 검사: 빈칸, 금지 단어, 반말, 한글 연습 문장은 실패", () => {
-  assert.deepEqual(checkAnswer(goodAnswer), goodAnswer);
+test("답 검사: 빈칸, 금지 단어, 반말은 실패, AI가 쓴 연습 문장은 버림", () => {
+  assert.deepEqual(checkAnswer(goodAnswer), {
+    location: goodAnswer.location,
+    reasonAndFix: goodAnswer.reasonAndFix,
+  });
   assert.equal(checkAnswer({ ...goodAnswer, location: "" }), null);
   assert.equal(checkAnswer({ ...goodAnswer, reasonAndFix: "원어민처럼 말해 보세요." }), null);
   assert.equal(checkAnswer({ ...goodAnswer, reasonAndFix: "혀를 높게 둬. 다시 말해 봐." }), null);
-  assert.equal(checkAnswer({ ...goodAnswer, practice: ["필 - 필"] }), null);
 });
 
 test("성공: 키와 녹음 없이 숫자만 보내고, 잘한 점과 세 칸을 돌려준다", async () => {
@@ -252,7 +279,14 @@ test("성공: 키와 녹음 없이 숫자만 보내고, 잘한 점과 세 칸을
       assert.equal(res.status, 200);
       const body = await res.json();
       assert.equal(body.strength, "/s/ 소리는 또렷하게 들렸어요.");
-      assert.deepEqual(body.practice, goodAnswer.practice);
+      assert.equal(body.practice.length, 2);
+      body.practice.forEach((p) => assert.ok(feedbackLessons[1].practiceList.includes(p)));
+      assert.notEqual(body.practice[0], body.practice[1]);
+      assert.equal(
+        calls[0].body.generationConfig.responseJsonSchema.properties.practice,
+        undefined,
+      );
+      assert.match(calls[0].body.systemInstruction.parts[0].text, /조사를 바로 붙이지 않아요/);
       const sent = calls[0];
       assert.match(sent.url, /models\/gemini-3\.5-flash-lite:generateContent$/);
       assert.equal(sent.body.generationConfig.thinkingConfig.thinkingLevel, "low");
