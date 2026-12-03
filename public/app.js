@@ -508,6 +508,7 @@
     recordDays: [],
     listenDays: [],
     reminders: true,
+    lastAssess: {},
   };
   let saved;
   try {
@@ -518,6 +519,10 @@
     ? state.completed.filter((v) => Number.isInteger(v) && v >= 1 && v <= 6)
     : [];
   state.notes = Array.isArray(state.notes) ? state.notes : [];
+  state.lastAssess =
+    state.lastAssess && typeof state.lastAssess === "object" && !Array.isArray(state.lastAssess)
+      ? state.lastAssess
+      : {};
   let view = location.hash.slice(1) || "home",
     ipaFilter = "전체",
     ipaSearch = "",
@@ -1084,14 +1089,19 @@
       const data = await r.json();
       if (!r.ok) throw Error(data.message || "분석을 완료하지 못했어요.");
       if (working !== current) return;
-      // 쇼츠 ③: 같은 문장을 다시 분석하면 지난번 결과와 한 줄로 비교한다 (changeLine).
-      // 단원 화면은 아직 쓰지 않는다 (나중에 단원 재도전에 연결).
+      // 같은 문장을 다시 분석하면 지난번 결과와 한 줄로 비교한다 (changeLine).
+      // 쇼츠 ③: 이번 대화 안에서만. 단원: 이번에 연 단원 안, 없으면 이 브라우저에 저장한 지난 결과.
+      const sameVisit =
+        working.assessmentFor === sample && working.assessment?.metrics ? working.assessment : null;
       working.prevAssessment =
-        working.type === "clip" && working.assessmentFor === sample && working.assessment?.metrics
-          ? working.assessment
-          : null;
+        working.type === "clip"
+          ? sameVisit
+          : working.type === "lesson"
+            ? sameVisit || (state.lastAssess[sample]?.metrics ? state.lastAssess[sample] : null)
+            : null;
       working.assessmentFor = sample;
       working.assessment = data;
+      if (working.type === "lesson" && data.metrics) rememberAssessment(sample, data);
       working.feedback = data.metrics ? { state: "loading" } : null;
       $("#analysisArea").innerHTML = assessmentHTML(data);
       if (data.metrics) requestFeedback(current, data);
@@ -1107,6 +1117,29 @@
         button.innerHTML = icon("spark", 14) + " 자동 발음 분석";
       }
     }
+  }
+  // 단원 재도전 비교용: 문장마다 가장 최근 결과 1개를 이 브라우저에만 저장한다(서버로 보내지 않음).
+  // changeLine에 필요한 숫자만 남기고, 최대 20문장까지 둔다.
+  function rememberAssessment(sample, data) {
+    const store = state.lastAssess;
+    delete store[sample];
+    store[sample] = {
+      metrics: {
+        accuracy: data.metrics.accuracy,
+        fluency: data.metrics.fluency,
+        prosody: data.metrics.prosody,
+      },
+      words: (data.words || []).map((w) => ({
+        word: w.word,
+        accuracy: w.accuracy,
+        errorType: w.errorType,
+        phonemes: (w.phonemes || []).map((p) => ({ phoneme: p.phoneme, accuracy: p.accuracy })),
+      })),
+      date: today(),
+    };
+    const keys = Object.keys(store);
+    keys.slice(0, Math.max(0, keys.length - 20)).forEach((k) => delete store[k]);
+    save();
   }
   function assessmentHTML(data) {
     if (!data.metrics)
@@ -2216,6 +2249,7 @@
             recordDays: [],
             listenDays: [],
             interests: ["일상", "음식"],
+            lastAssess: {},
           };
           save();
           closeModal();
