@@ -429,6 +429,10 @@ test("문항 은행: 검수 통과 55개, 겹침 없음, 단원 예문·연습 �
   for (const out of ["week, wick", "team, Tim", "these, this", "address", "Here's a potato."])
     assert.ok(!texts.includes(out), out);
   assert.equal(feedbackLessons[6].bank, undefined); // 6단원은 1~5단원 은행에서
+  const chunk = bankFor(5, "chunk").map((x) => x.text);
+  assert.equal(chunk.length, 5);
+  assert.ok(chunk.includes("Can I get it to go?")); // Can I get it / to go?
+  assert.ok(!chunk.includes("Are you open on Sunday?")); // open‿on은 이어 말해야 해서 경계 없음
 });
 
 test("문항 은행: 태그마다 후보 5개 이상, 후보는 최대 8개", () => {

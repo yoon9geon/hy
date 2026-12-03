@@ -169,14 +169,15 @@ export const feedbackLessons = {
     ],
     defaultTag: "rise",
     // 모두 예/아니오 질문이라 rise. 의미 단위가 둘로 나뉘는 문장은 chunk도 단다.
+    // Are you open on Sunday?는 open‿on 연결이 포인트라 경계를 두지 않는다(chunk 아님).
     bank: [
       { text: "Is this seat taken?", tags: ["rise"] },
       { text: "Can I pay by card?", tags: ["rise", "chunk"] },
       { text: "Do you have Wi-Fi here?", tags: ["rise", "chunk"] },
-      { text: "Can I get it to go?", tags: ["rise"] },
+      { text: "Can I get it to go?", tags: ["rise", "chunk"] },
       { text: "Is there a table for two?", tags: ["rise", "chunk"] },
       { text: "Do you take credit cards?", tags: ["rise", "chunk"] },
-      { text: "Are you open on Sunday?", tags: ["rise", "chunk"] },
+      { text: "Are you open on Sunday?", tags: ["rise"] },
     ],
     units: [
       ["do", "you", "have"],
