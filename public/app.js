@@ -152,19 +152,20 @@
       tag: "섀도잉",
       topic: "카페에서 주문하기",
       description: "짧은 장면의 주인공이 되어 말해요.",
-      sample: "Can I get a cup of tea?",
-      marked: "Can I get a <b>CUP</b> of <b>TEA</b>?<small>자체 제작 학습 장면 · 카페 주문</small>",
-      question: "모델 음성을 들어 보세요. 문장 끝 tea에서 목소리는 어떻게 움직이나요?",
+      sample: "Do you have coconut milk?",
+      marked:
+        "Do you have <b>CO</b>conut milk?<small>유튜브 쇼츠 · 커피숍 실제 대화 (Learn English with Camille)</small>",
+      question: "모델 음성을 들어 보세요. 문장 끝 milk에서 목소리는 어떻게 움직이나요?",
       choices: ["올라가요", "내려가요"],
       correct: 0,
       answer:
-        "예/아니오 질문이라 마지막 중요한 단어 tea에서 올라가요. 올라가는 억양이 들리면 질문으로 알아듣기 쉬워요.",
+        "예/아니오 질문이라 끝으로 갈수록 올라가요. coconut milk는 앞 단어 CO-에 힘이 가장 많이 들어가고, 거기서부터 milk까지 목소리가 올라가요. 올라가는 억양이 들리면 질문으로 알아듣기 쉬워요.",
       guide: [
         "먼저 전체 장면과 대사의 뜻을 이해해요.",
         "대사를 한 구간씩 듣고 멈춘 다음 따라 말해요.",
         "강세·리듬·연결 중 오늘 집중할 한 가지를 골라 다시 말해보세요.",
       ],
-      apply: "Can I get a glass of juice?",
+      apply: "Do you have almond milk?",
       ipa: null,
     },
     {
@@ -341,21 +342,40 @@
       level: 0.65,
     },
   ];
+  // 쇼츠 장면. 영상은 다운로드하지 않고 유튜브 공식 임베드 주소로만 보여 준다.
+  // start·end: 대사 구간(초, 정수만 됨). 자막 시점으로 정했으니 들어 보고 필요하면 숫자만 고친다.
+  // lines: 화면에 보여 줄 대사, focus: 그중 따라 말할 줄 번호(0부터)
   const clips = [
     {
-      title: "A little tea break",
-      subtitle: "캠퍼스 카페에서 주문하기",
+      title: "At the coffee shop",
+      subtitle: "커피숍에서 주문하기",
       topic: "음식",
       color: "#e9f0e6",
-      lines: ["What would you like?", "Can I get a cup of tea?"],
+      videoId: "LWRWHesgcIg",
+      channel: "Learn English with Camille",
+      start: 16,
+      end: 24,
+      lines: ["Maybe I'll just do a vanilla latte.", "Do you have coconut milk?"],
+      focus: 1,
+      note: "바닐라 라테를 주문하고, 코코넛 밀크가 있는지 물어봐요. Do you have / coconut milk? 처럼 두 덩어리로 묶어 말하고, 예/아니오 질문이라 끝으로 갈수록 목소리를 올려요.",
       lesson: 5,
     },
     {
-      title: "One more game?",
-      subtitle: "친구와 운동 약속 잡기",
-      topic: "스포츠",
+      title: "Lunch on day one",
+      subtitle: "첫 출근한 동료와 점심 약속 잡기",
+      topic: "일상",
       color: "#f6eadf",
-      lines: ["Do you want to play?", "Let's play together."],
+      videoId: "R-WYkrc6fHg",
+      channel: "Rachel's English",
+      start: 28,
+      end: 36,
+      lines: [
+        "Would you like to go to lunch later?",
+        "Uh, yeah, that'd be great.",
+        "We can walk to the cafeteria together.",
+      ],
+      focus: 2,
+      note: "새로 온 동료에게 이따 점심을 같이 먹자고 해요. together는 둘째 음절 -GE-를 길고 분명하게, to-와 -ther는 짧고 가볍게 말해요.",
       lesson: 2,
     },
     {
@@ -363,7 +383,13 @@
       subtitle: "주말 계획 이야기하기",
       topic: "일상",
       color: "#e9edf7",
-      lines: ["What are you doing this weekend?", "Let's pick it up on Saturday."],
+      videoId: "gY_1hJzxe2o",
+      channel: "English Stories with Sema",
+      start: 0,
+      end: 5,
+      lines: ["Hey, Emma. Are you free on Saturday?", "Yes, I am."],
+      focus: 1,
+      note: "친구에게 토요일에 시간이 있는지 물어봐요. Yes, I am은 yes 끝의 /s/를 다음 모음 I에 붙여 '예사이엠'처럼 이어 말해요. pick it up과 같은 연결 원리예요.",
       lesson: 4,
     },
   ];
@@ -407,7 +433,6 @@
     feedbackAvailable = false,
     toastTimer = null,
     speaking = false,
-    clipPlaying = false,
     lastFocus = null;
   const today = () => new Date().toLocaleDateString("en-CA");
   const nav = [
@@ -500,14 +525,14 @@
   function sceneSvg(kind = 0) {
     const art =
       kind === 1
-        ? '<circle cx="84" cy="67" r="32" fill="#d49d68"/><path d="M52 67h64M84 35v64M63 42q40 25 0 50M105 42q-40 25 0 50" fill="none" stroke="#946c48" stroke-width="2.3"/><path d="M18 112h128" stroke="#b7ac99" stroke-width="2"/>'
+        ? '<rect x="28" y="58" width="114" height="50" rx="10" fill="#e8c9a6"/><circle cx="66" cy="83" r="18" fill="#fbfaf4"/><path d="M56 89l10-17 10 17z" fill="#e3b35f"/><circle cx="108" cy="80" r="10" fill="#d9775f"/><path d="M108 70q3-7 9-7" fill="none" stroke="#8fa77e" stroke-width="3" stroke-linecap="round"/><path d="M96 97h30" stroke="#c9a27e" stroke-width="4" stroke-linecap="round"/><path d="M18 118h134" stroke="#b7ac99" stroke-width="2"/>'
         : kind === 2
           ? '<path d="m32 52 58-22 49 28-55 21z" fill="#a7b6d3"/><path d="M33 54v44l50 23 55-35V59L84 80z" fill="#ced8e8"/><path d="M84 80v40M43 69l29 13M43 80l29 13M97 78l30-15" stroke="#9fafd0" stroke-width="2"/><circle cx="128" cy="26" r="14" fill="#f4d788"/>'
           : '<path d="M42 45h71v42a24 24 0 0 1-24 24H66a24 24 0 0 1-24-24z" fill="#fbfaf4"/><path d="M113 55h9a15 15 0 0 1 0 30h-9" fill="none" stroke="#fbfaf4" stroke-width="9"/><ellipse cx="78" cy="45" rx="35" ry="9" fill="#ddc5a3"/><path d="M65 30q-10-10 0-22M81 28q-10-10 0-22M96 28q-10-10 0-22" fill="none" stroke="#bbcdb7" stroke-width="3" stroke-linecap="round"/><ellipse cx="80" cy="117" rx="51" ry="5" fill="#ccd6c6"/>';
     return `<svg viewBox="0 0 170 135" xmlns="http://www.w3.org/2000/svg"><circle cx="148" cy="14" r="16" fill="#fff" opacity=".35"/><circle cx="19" cy="88" r="25" fill="#fff" opacity=".25"/>${art}</svg>`;
   }
   function shorts() {
-    return `<div class="shortsgrid">${clips.map((c, i) => `<button class="shortcard" data-act="clip" data-id="${i}"><div class="shortscene" style="background:${c.color}">${sceneSvg(i)}<span class="sceneplay">${icon("play", 15)}</span></div><div class="shortinfo"><span class="tag ${i === 1 ? "orange" : i === 2 ? "" : "green"}">${c.topic} · 학습 클립</span><h3>${c.title}</h3><p>${c.subtitle}</p></div></button>`).join("")}</div><p class="modehint">팀프로젝트용으로 직접 구성한 애니메이션·음성 학습 장면이에요.</p>`;
+    return `<div class="shortsgrid">${clips.map((c, i) => `<button class="shortcard" data-act="clip" data-id="${i}"><div class="shortscene" style="background:${c.color}">${sceneSvg(i)}<span class="sceneplay">${icon("play", 15)}</span></div><div class="shortinfo"><span class="tag ${i === 1 ? "orange" : i === 2 ? "" : "green"}">${c.topic} · 유튜브 쇼츠</span><h3>${c.title}</h3><p>${c.subtitle}</p></div></button>`).join("")}</div><p class="modehint">실제 유튜브 쇼츠에서 대사 한 구간만 골라 보여 줘요. 영상 출처(채널)는 장면을 열면 보여요.</p>`;
   }
   function home() {
     const positions = [
@@ -633,7 +658,6 @@
   function closeModal() {
     cleanRecording();
     window.speechSynthesis?.cancel();
-    clipPlaying = false;
     working = null;
     $("#overlay").innerHTML = "";
     document.body.style.overflow = "";
@@ -1139,7 +1163,7 @@
           : visNote("단어 사이를 쉬지 않고 이어서 말했어요.", "ok")
         : breaks || flat
           ? visNote(
-              "Can I get / a cup of tea? 처럼 의미 단위 안에서는 이어 말하고, 마지막 중요한 단어에서 높낮이를 살려 보세요.",
+              "Do you have / coconut milk? 처럼 의미 단위 안에서는 이어 말하고, 끝으로 갈수록 높낮이를 살려 보세요.",
             )
           : visNote("의미 단위로 자연스럽게 이어 말했어요.", "ok");
     const sub =
@@ -1269,7 +1293,7 @@
       const link = `<span style="color:#8fa77e;font-size:20px;padding:0 2px" aria-label="이어서">⌣</span>`;
       body = `<p style="margin:0;font-size:24px;font-family:'DM Sans',sans-serif;text-align:center">Pick${link}it${link}up</p><p style="margin:4px 0 0;text-align:center;font-size:15px;color:#3f5234;font-weight:600">피 · 키 · 럽</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px">${visChip(pfStrong, "pick의 /k/ → it 앞에 붙여요")}${visChip(pfStrong, "it up의 t는 플랩 [ɾ]")}</div>${pfCaption("it up의 /t/는 모음 사이에서 혀를 한 번 튕기는 소리(플랩 [ɾ])로 바뀌어 '피키럽'처럼 들려요. 끝 자음 뒤에 '으'를 넣으면(피크 이트) 끊겨 들려요.")}`;
     } else if (id === 5) {
-      body = `<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;justify-content:center;padding-top:30px">${visChip(pfWeak, "Can I get")}<span style="color:#b6a888;font-size:18px">/</span><span style="display:inline-flex;align-items:flex-end;gap:4px;padding:6px 10px;border-radius:10px;font-size:13px;${pfStrong}">a cup of <b style="position:relative;font-size:16px">tea?<svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true" style="position:absolute;right:-14px;top:-26px"><path d="M3 22 C 14 22, 22 16, 28 5" fill="none" stroke="#5f7350" stroke-width="2.2" stroke-linecap="round"/><path d="M21 6 L29 3 L29 12" fill="none" stroke="#5f7350" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span></div>${pfCaption("의미 단위 안에서는 쉬지 않고 이어 말하고, 묶음 사이에서만 짧게 쉬어요. 예/아니오 질문은 낮게 시작해 마지막 중요한 단어 tea에서 올라가요. can은 /kən/으로 약해져요.")}`;
+      body = `<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;justify-content:center;padding-top:30px">${visChip(pfWeak, "Do you have")}<span style="color:#b6a888;font-size:18px">/</span><span style="display:inline-flex;align-items:flex-end;gap:4px;padding:6px 10px;border-radius:10px;font-size:13px;${pfStrong}"><b style="font-size:16px">CO</b>conut <b style="position:relative;font-size:16px">milk?<svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true" style="position:absolute;right:-14px;top:-26px"><path d="M3 22 C 14 22, 22 16, 28 5" fill="none" stroke="#5f7350" stroke-width="2.2" stroke-linecap="round"/><path d="M21 6 L29 3 L29 12" fill="none" stroke="#5f7350" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span></div>${pfCaption("의미 단위 안에서는 쉬지 않고 이어 말하고, 묶음 사이에서만 짧게 쉬어요. coconut milk는 두 단어가 합쳐진 이름이라 앞 단어 CO-에 힘이 가장 많이 들어가요. 예/아니오 질문이라 CO-에서 낮게 시작해 milk까지 올라가요. do you는 짧고 가볍게 이어 말해요.")}`;
     } else if (id === 6) {
       const small = (w) => `<span style="font-size:14px;color:#8a7a60">${w}</span>`;
       body = `<p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-family:'DM Sans',sans-serif">${small("Could")}${small("I")}${small("have")}<span style="font-size:26px;font-weight:700;padding:2px 10px;border-radius:10px;${pfStrong}">JUICE</span><span><span style="font-size:14px;color:#8a7a60">in-</span><span style="font-size:19px;font-weight:700;color:#4c5f40">STEAD</span><span style="font-size:14px;color:#8a7a60">?</span></span></p>${visLegend(
@@ -1413,46 +1437,38 @@
       true,
     );
   }
+  // 유튜브 공식 임베드 주소. start~end 대사 구간만 재생하고, playsinline은 아이폰에서
+  // 전체 화면으로 튀지 않게, cc_load_policy는 자막을 켜 둔다.
+  function clipEmbedURL(c, autoplay = false) {
+    const q = new URLSearchParams({
+      start: String(c.start),
+      end: String(c.end),
+      playsinline: "1",
+      rel: "0",
+      cc_load_policy: "1",
+    });
+    if (autoplay) q.set("autoplay", "1");
+    return `https://www.youtube.com/embed/${encodeURIComponent(c.videoId)}?${q}`;
+  }
+  const clipTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   function clipModal(id) {
     const c = clips[id] || clips[0];
     working = { type: "clip", clip: id };
-    showModal(
-      modalHeader("SHORTS LAB · ORIGINAL LEARNING CLIP", c.title) +
-        `<div class="modalbody"><span class="tag green">${c.topic} · 자체 제작 학습 장면</span><div class="shortstage" id="clipStage" style="background:${c.color}">${sceneSvg(id)}${c.lines.map((t, i) => `<div class="speechbubble" style="text-align:${i ? "right" : "left"}">${esc(t)}</div>`).join("")}</div><div class="smallrow" style="margin-top:18px"><button class="secondary" data-act="playClip" data-id="${id}">${icon("speaker", 17)} 장면 음성 재생</button><button class="outlinebtn" data-act="stopClip">${icon("close", 16)} 재생 멈추기</button></div><div class="notebox">장면을 듣고 상황을 이해한 뒤, 대사에 있는 발음 특징을 연습해요. 영어 모델 음성은 기기의 음성 합성으로 재생돼요.</div></div><footer class="modalfoot"><span class="subtle">${c.subtitle}</span><button class="primary" data-act="lesson" data-id="${c.lesson}">대사 연습하기 ${icon("arrow", 15)}</button></footer>`,
-    );
-  }
-  function playClip(id) {
-    const c = clips[id] || clips[0];
-    if (!("speechSynthesis" in window)) {
-      toast("이 브라우저에서 음성 재생을 지원하지 않아요.");
-      return;
-    }
-    speechSynthesis.cancel();
-    clipPlaying = true;
-    $("#clipStage")?.classList.add("playing");
-    let i = 0;
-    function next() {
-      if (!clipPlaying || i >= c.lines.length) {
-        clipPlaying = false;
-        $("#clipStage")?.classList.remove("playing");
-        return;
-      }
-      const u = new SpeechSynthesisUtterance(c.lines[i++]);
-      u.lang = "en-US";
-      u.rate = 0.9;
-      u.onend = next;
-      u.onerror = () => {
-        clipPlaying = false;
-        $("#clipStage")?.classList.remove("playing");
-        toast("모델 음성을 재생할 수 없어요.");
-      };
-      speechSynthesis.speak(u);
-    }
-    next();
+    // 영상 재생은 iframe 안에서 일어나 감지할 수 없으므로, 장면을 연 날을 듣기한 날로 센다.
     if (!state.listenDays.includes(today())) {
       state.listenDays.push(today());
       save();
     }
+    const lines = c.lines
+      .map(
+        (t, i) =>
+          `<p class="speechbubble ${i === c.focus ? "focus" : ""}">${i === c.focus ? `<span class="tag green">따라 말할 대사</span>` : ""}${esc(t)}</p>`,
+      )
+      .join("");
+    showModal(
+      modalHeader("SHORTS LAB · YOUTUBE CLIP", c.title) +
+        `<div class="modalbody"><span class="tag green">${c.topic} · 유튜브 쇼츠</span><div class="shortplayer"><iframe id="clipFrame" src="${clipEmbedURL(c)}" title="${esc(c.title)} (유튜브 영상)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="shortsource">출처: <a href="https://www.youtube.com/shorts/${encodeURIComponent(c.videoId)}" target="_blank" rel="noopener">${esc(c.channel)} · YouTube</a> · 대사 구간 ${clipTime(c.start)}~${clipTime(c.end)}</p><div class="smallrow" style="justify-content:center;margin-top:10px"><button class="secondary" data-act="replayClip" data-id="${id}">${icon("play", 16)} 대사 구간 다시 보기</button></div><div class="shortlines">${lines}</div><div class="notebox">${esc(c.note)}</div></div><footer class="modalfoot"><span class="subtle">${c.subtitle}</span><button class="primary" data-act="lesson" data-id="${c.lesson}">대사 연습하기 ${icon("arrow", 15)}</button></footer>`,
+    );
   }
   document.addEventListener("click", (e) => {
     const target = e.target.closest("[data-act]");
@@ -1466,7 +1482,6 @@
         break;
       case "lesson":
         window.speechSynthesis?.cancel();
-        clipPlaying = false;
         openLesson(id);
         break;
       case "homeMode":
@@ -1578,14 +1593,13 @@
       case "clip":
         clipModal(Number(id));
         break;
-      case "playClip":
-        playClip(Number(id));
+      case "replayClip": {
+        // 주소를 다시 넣으면 플레이어가 대사 구간 처음부터 다시 시작한다.
+        const frame = $("#clipFrame");
+        const c = clips[Number(id)];
+        if (frame && c) frame.src = clipEmbedURL(c, true);
         break;
-      case "stopClip":
-        clipPlaying = false;
-        window.speechSynthesis?.cancel();
-        $("#clipStage")?.classList.remove("playing");
-        break;
+      }
       case "toggleReminder":
         state.reminders = !state.reminders;
         save();

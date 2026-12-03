@@ -89,20 +89,21 @@ export const feedbackLessons = {
   },
   5: {
     title: "쇼츠 대사 섀도잉",
-    sample: "Can I get a cup of tea?",
+    sample: "Do you have coconut milk?",
     goal: "대사를 의미 단위로 묶어 자연스럽게 따라 말하기",
     guide: [
       "대사를 한 구간씩 듣고 멈춘 다음 따라 말해요.",
-      "Can I get / a cup of tea? 처럼 의미 단위로 묶어 말하면 듣는 사람이 이해하기 쉬워요.",
+      "Do you have / coconut milk? 처럼 의미 단위로 묶어 말하면 듣는 사람이 이해하기 쉬워요.",
       "의미 단위 안에서는 쉬지 않고, 단위 사이에서만 짧게 쉬어요.",
-      "예/아니오 질문은 낮게 시작해 올라가는 억양이에요. 특히 마지막 중요한 단어 tea에서 올라가는 게 들리면 질문으로 들려요.",
-      "can은 /kən/으로 약해져요.",
+      "예/아니오 질문은 낮게 시작해 올라가는 억양이에요. coconut milk는 앞 단어 CO-에 힘이 가장 많이 들어가고, 거기서부터 milk까지 올라가는 게 들리면 질문으로 들려요.",
+      "do you는 짧고 가볍게 이어 말해요.",
     ],
     focus: "flow",
     practiceList: [
+      "Do you have oat milk?",
+      "Do you have a smaller size?",
       "Can I get a glass of water?",
       "Could I have a slice of cake?",
-      "Can I get an iced tea?",
     ],
   },
   6: {

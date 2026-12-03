@@ -33,7 +33,7 @@ test("단원 설명 보강 (수업 PPT 4·6·7주차)", () => {
   assert.match(g(2), /\/tə\//);
   assert.deepEqual(feedbackLessons[3].target.content, ["like", "cup", "tea", "please"]);
   assert.match(g(4), /플랩 \[ɾ\]/);
-  assert.match(g(5), /tea에서 올라가는/);
+  assert.match(g(5), /milk까지 올라가는/);
   assert.match(g(6), /juice가 대조·새 정보라 가장 두드러져요\(tonic accent\)/);
 });
 

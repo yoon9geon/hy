@@ -1364,29 +1364,54 @@ textarea {
   margin: 15px 0 0;
   line-height: 1.8;
 }
-.shortstage {
+/* 쇼츠 플레이어: 세로 9:16을 유지한다. 폭은 화면 폭과 (화면 높이의 62%로 정한 영상 높이)
+   중 작은 쪽에 맞춰서, 폰에서도 영상 위아래가 잘리지 않고 한눈에 보이게 한다. */
+.shortplayer {
+  width: min(100%, calc(min(62dvh, 600px) * 9 / 16));
+  aspect-ratio: 9 / 16;
+  margin: 15px auto 0;
   border-radius: 17px;
-  background: #e8f1eb;
-  padding: 25px;
-  text-align: center;
-  position: relative;
   overflow: hidden;
+  background: #111;
+}
+.shortplayer iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.shortsource {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: #7e8fa5;
+}
+.shortsource a {
+  color: inherit;
+  text-decoration: underline;
+}
+.shortlines {
   margin-top: 15px;
 }
-.shortstage .speechbubble {
-  background: #fff;
+.shortlines .speechbubble {
+  background: #f4f7fb;
   border-radius: 15px;
-  padding: 14px;
+  padding: 12px 14px;
   font-family: "DM Sans", sans-serif;
+  font-size: 16px;
+  color: #6f8197;
+  margin: 8px 0;
+}
+.shortlines .speechbubble.focus {
+  background: #fff;
+  border: 1.5px solid #9fb38b;
+  color: inherit;
   font-size: 20px;
-  margin: 12px 0;
   box-shadow: 0 3px 10px #244f3310;
 }
-.shortstage .speechbubble:nth-child(2) {
-  background: #eff5ff;
-}
-.shortstage.playing .speechbubble {
-  animation: float 2s ease-in-out infinite;
+.shortlines .speechbubble.focus .tag {
+  display: table;
+  margin-bottom: 6px;
 }
 .checkeds {
   display: flex;
@@ -1857,7 +1882,7 @@ textarea {
   .lessoncard h3 {
     font-size: 14px;
   }
-  .shortstage .speechbubble {
+  .shortlines .speechbubble.focus {
     font-size: 17px;
   }
   .profilecard {

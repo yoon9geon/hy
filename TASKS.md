@@ -14,12 +14,12 @@ PR 설명에 `Closes #이슈번호`를 적으면 합칠 때 이슈가 자동으�
 
 ## 쇼츠 (B)
 
-- [ ] `const clips`의 장면 3개에 유튜브 쇼츠 임베드 (`https://www.youtube.com/embed/영상ID`, 세로 9:16, 채널 이름 표시)
-  - 카페: `0aPLYCHuv7o` (Rachel's English, at the Cafe) 
-  - 운동: `ig1Ro3N4VUU` (Rachel's English, Soccer Practice)
-  - 주말: `1A4h7uZu7aM` (Rachel's English, Weekend Plans)
-  - 팀원이 영상을 직접 보고 최종 확정할 것
-- [ ] 영상 속 대사 중 따라 말할 한 줄을 정해 장면의 연습 문장으로 연결
+- [x] `const clips`의 장면 3개에 유튜브 쇼츠 임베드 (`https://www.youtube.com/embed/영상ID`, 세로 9:16, 채널 이름 표시)
+  - 카페: `LWRWHesgcIg` (Learn English with Camille, at the coffee shop) → 5단원
+  - 점심 약속(원래 운동): `R-WYkrc6fHg` (Rachel's English, First Day Introductions) → 2단원
+  - 주말: `gY_1hJzxe2o` (English Stories with Sema, Making Weekend Plans) → 4단원
+- [x] 영상 속 대사 중 따라 말할 한 줄을 정해 장면의 연습 문장으로 연결 (카페 대사에 맞춰 5단원 예문 변경)
+- [ ] 대사 구간(start·end 초)을 귀로 듣고 최종 확인 (지금 값은 자막 시점 기준)
 
 ## 학습 콘텐츠 (A)
 
