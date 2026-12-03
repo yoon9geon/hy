@@ -531,9 +531,11 @@
   function curriculum() {
     return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
   }
+  // 조음 그림 파일(public/articulation/*.png)은 배경이 순수한 흰색이라 크림색 상자 위에서
+  // 흰 네모가 드러난다. 파일은 그대로 두고 화면에서 흰색이 배경에 녹아들게 한다(multiply).
   function mouthModel(item) {
     const file = articulationImages[item.id];
-    return `<figure class="modelbox uploaded-articulation"><span class="tag">팀 제공 조음 자료 · /${esc(item.symbol)}/</span><img src="${file.src}" alt="${esc(item.word)}의 ${esc(item.symbol)} 발음: ${esc(item.name)}의 입 모양과 혀 위치를 보여주는 사용자 제공 그림" decoding="async"><figcaption>${esc(item.word)} · /${esc(item.symbol)}/<small>팀프로젝트 자료 ${file.page}페이지</small></figcaption></figure>`;
+    return `<figure class="modelbox uploaded-articulation"><span class="tag">팀 제공 조음 자료 · /${esc(item.symbol)}/</span><img style="mix-blend-mode:multiply" src="${file.src}" alt="${esc(item.word)}의 ${esc(item.symbol)} 발음: ${esc(item.name)}의 입 모양과 혀 위치를 보여주는 사용자 제공 그림" decoding="async"><figcaption>${esc(item.word)} · /${esc(item.symbol)}/<small>팀프로젝트 자료 ${file.page}페이지</small></figcaption></figure>`;
   }
   function ipaPage() {
     const options = ipaData.filter(
@@ -543,7 +545,7 @@
           [x.symbol, x.word, x.name].join(" ").toLowerCase().includes(ipaSearch.toLowerCase())),
     );
     const s = ipaData.find((x) => x.id === selectedIpa) || ipaData[0];
-    return `<div class="storybook-pagehead"><span class="paper-tab sage">${icon("book", 18)} SOUND NOTEBOOK</span><h1>하이리온의 발음 노트</h1><p>궁금한 소리를 골라, 입 모양부터 살펴봐요.</p><span class="doodle-spark">✿</span></div><input class="input search" id="ipaSearch" type="search" placeholder="발음 기호나 단어 검색 (예: seat)" value="${esc(ipaSearch)}" aria-label="발음 검색"><div class="filters">${["전체", "모음", "자음"].map((f) => `<button class="filter ${ipaFilter === f ? "active" : ""}" data-act="ipaFilter" data-value="${f}">${f}</button>`).join("")}</div><div class="ipagrid">${options.length ? options.map((x) => `<button class="card ipacard ${selectedIpa === x.id ? "selected" : ""}" data-act="ipaSelect" data-id="${x.id}" aria-pressed="${selectedIpa === x.id}"><img class="ipa-card-picture" src="${articulationImages[x.id].src}" alt="" loading="lazy"><span class="ipa">/${x.symbol}/</span><h3>${x.word}</h3><small>${x.name}</small></button>`).join("") : '<p class="subtle">검색 결과가 없어요. 다른 단어로 검색해보세요.</p>'}</div><section class="card ipapanel" id="ipaDetail">${mouthModel(s)}<div class="guide"><span class="tag">${s.type} · IPA REVIEW</span><h3>/${s.symbol}/ · ${s.word}</h3><p>${s.tip}</p><ol>${s.instructions.map((t) => `<li>${t}</li>`).join("")}</ol><div class="smallrow" style="justify-content:flex-start"><button class="secondary" data-act="speak" data-text="${esc(s.word)}">${icon("speaker", 16)} ${s.word} 듣기</button><button class="outlinebtn" data-act="speak" data-text="${esc(s.pair)}">${s.pair} 비교</button><button class="primary" data-act="ipaPractice" data-id="${s.id}">${icon("mic", 16)} 녹음 연습</button></div></div></section><p class="modehint">제공된 조음 그림을 보며 입 모양과 혀 위치를 확인해보세요.</p>`;
+    return `<div class="storybook-pagehead"><span class="paper-tab sage">${icon("book", 18)} SOUND NOTEBOOK</span><h1>하이리온의 발음 노트</h1><p>궁금한 소리를 골라, 입 모양부터 살펴봐요.</p><span class="doodle-spark">✿</span></div><input class="input search" id="ipaSearch" type="search" placeholder="발음 기호나 단어 검색 (예: seat)" value="${esc(ipaSearch)}" aria-label="발음 검색"><div class="filters">${["전체", "모음", "자음"].map((f) => `<button class="filter ${ipaFilter === f ? "active" : ""}" data-act="ipaFilter" data-value="${f}">${f}</button>`).join("")}</div><div class="ipagrid">${options.length ? options.map((x) => `<button class="card ipacard ${selectedIpa === x.id ? "selected" : ""}" data-act="ipaSelect" data-id="${x.id}" aria-pressed="${selectedIpa === x.id}"><img class="ipa-card-picture" style="mix-blend-mode:multiply" src="${articulationImages[x.id].src}" alt="" loading="lazy"><span class="ipa">/${x.symbol}/</span><h3>${x.word}</h3><small>${x.name}</small></button>`).join("") : '<p class="subtle">검색 결과가 없어요. 다른 단어로 검색해보세요.</p>'}</div><section class="card ipapanel" id="ipaDetail">${mouthModel(s)}<div class="guide"><span class="tag">${s.type} · IPA REVIEW</span><h3>/${s.symbol}/ · ${s.word}</h3><p>${s.tip}</p><ol>${s.instructions.map((t) => `<li>${t}</li>`).join("")}</ol><div class="smallrow" style="justify-content:flex-start"><button class="secondary" data-act="speak" data-text="${esc(s.word)}">${icon("speaker", 16)} ${s.word} 듣기</button><button class="outlinebtn" data-act="speak" data-text="${esc(s.pair)}">${s.pair} 비교</button><button class="primary" data-act="ipaPractice" data-id="${s.id}">${icon("mic", 16)} 녹음 연습</button></div></div></section><p class="modehint">제공된 조음 그림을 보며 입 모양과 혀 위치를 확인해보세요.</p>`;
   }
   function league() {
     const people = [
@@ -704,14 +706,7 @@
     const titles = ["먼저 들어요", "소리를 발견해요", "다시 말해요"];
     const row = (i) =>
       `<div class="explainrow"><span>${i + 1}</span><div><h4>${titles[i]}</h4><p>${l.guide[i] || ""}</p></div></div>`;
-    // 조음 그림 파일은 배경이 순수한 흰색이라 상자 색과 미세하게 달라 네모가 드러난다.
-    // 파일은 그대로 두고, 이 화면에서만 흰색이 배경색에 녹아들게 한다(multiply).
-    const figure = l.ipa
-      ? mouthModel(ipaData.find((x) => x.id === l.ipa)).replace(
-          "<img ",
-          '<img style="mix-blend-mode:multiply" ',
-        )
-      : principleFigure(l.id);
+    const figure = l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : principleFigure(l.id);
     // 듣기 / 보고 발견하기 / 다시 말하기를 점선으로 나눈다.
     const divider =
       '<hr style="border:0;border-top:1.5px dashed #e5d8bc;margin:18px 4px" aria-hidden="true">';
