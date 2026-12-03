@@ -16,7 +16,7 @@
 //   (AI가 "Turn on it."처럼 어색한 문장을 만든 적이 있어서, 12/3부터 미리 정한 목록을 쓴다.)
 //   구동사는 "Turn it on."처럼 목적어를 가운데에 둔다. 단원 예시 문장(sample)은 넣지 않는다.
 //
-// shorts: 쇼츠 ②대화하기에서 학생이 말하는 문장 (public/app.js의 clips[].talk 선택지와 같게).
+// shorts: 쇼츠 ②대화하기에서 학생이 말하는 문장 (public/app.js의 clips[].talk.turns[].line과 같게).
 //   ③되돌아보기의 AI 피드백은 이 목록에 있는 문장만 "연습 문장"으로 받는다.
 //   브라우저가 아무 문장이나 보내 프롬프트에 끼워 넣지 못하게 하려는 것이다.
 
@@ -50,12 +50,7 @@ export const feedbackLessons = {
     target: { word: "together", stressed: 1 },
     practiceList: ["another", "remember", "banana", "computer", "tomorrow", "important"],
     // 점심 약속 장면
-    shorts: [
-      "Yeah, that'd be great.",
-      "Sure, I'd love to.",
-      "Then we can walk to the cafeteria together.",
-      "Perfect. Let's eat together!",
-    ],
+    shorts: ["Sure, I'd love to.", "Then we can walk to the cafeteria together."],
   },
   3: {
     title: "문장의 리듬 익히기",
@@ -98,12 +93,7 @@ export const feedbackLessons = {
       "Hold on.",
     ],
     // 주말 장면
-    shorts: [
-      "Yes, I am.",
-      "Yeah, I'm off on Saturday.",
-      "I'd love to. What time?",
-      "Sounds good! What's it about?",
-    ],
+    shorts: ["Yes, I am.", "Sounds good! What's it about?"],
   },
   5: {
     title: "쇼츠 대사 섀도잉",
@@ -124,14 +114,7 @@ export const feedbackLessons = {
       "Could I have a slice of cake?",
     ],
     // 카페 장면
-    shorts: [
-      "Do you have coconut milk?",
-      "Can I get a vanilla latte?",
-      "I'll do oat milk.",
-      "Almond milk, please.",
-      "Hot, please.",
-      "Iced, please.",
-    ],
+    shorts: ["Do you have coconut milk?", "I'll do oat milk.", "Iced, please."],
   },
   6: {
     title: "새로운 상황에서 활용하기",

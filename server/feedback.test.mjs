@@ -11,6 +11,7 @@ import {
   resetLimits,
   showIpa,
 } from "./feedback.mjs";
+import { readFileSync } from "node:fs";
 import { handleApi } from "./assessment.mjs";
 import { feedbackLessons, pickPractice } from "./feedback-lessons.mjs";
 
@@ -355,7 +356,7 @@ test("쇼츠 대화 문장: 허용 목록에 있는 문장만 받고, 연습 문
   assert.equal(bad.status, 400);
   // 쇼츠 목록이 없는 단원에 문장을 보내도 400
   const none = await handleFeedback(
-    req({ lesson: 1, assessment: seat, sentence: "Hot, please." }),
+    req({ lesson: 1, assessment: seat, sentence: "Iced, please." }),
     env,
   );
   assert.equal(none.status, 400);
@@ -382,6 +383,16 @@ test("쇼츠 문장 목록은 영어만, 단원 예문과 겹쳐도 됨", () => 
   for (const [id, l] of Object.entries(feedbackLessons))
     (l.shorts || []).forEach((s) => assert.match(s, /^[\x20-\x7e]+$/, `${id}단원 ${s}`));
   assert.ok(feedbackLessons[5].shorts.includes("Do you have coconut milk?"));
+});
+
+test("쇼츠 문장: app.js 대본(clips[].talk의 line)과 서버 허용 목록이 같다", () => {
+  const src = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  const inApp = [...src.matchAll(/line: \{\s*text: "([^"]+)"/g)].map((m) => m[1]).sort();
+  const onServer = Object.values(feedbackLessons)
+    .flatMap((l) => l.shorts || [])
+    .sort();
+  assert.equal(inApp.length, 7);
+  assert.deepEqual(inApp, onServer);
 });
 
 test("같은 사람은 1분에 6번까지", () => {

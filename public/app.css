@@ -1473,18 +1473,6 @@ textarea {
 .talkpoint li {
   margin: 3px 0;
 }
-.talkchoices {
-  margin-top: 12px;
-}
-.talkchoices .choice {
-  text-align: left;
-}
-.talkchoices .choice small {
-  display: block;
-  margin-top: 3px;
-  font-size: 11px;
-  color: #7e8fa5;
-}
 .talkrecord {
   margin-top: 12px;
 }

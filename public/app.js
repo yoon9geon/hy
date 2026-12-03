@@ -359,7 +359,8 @@
       focus: 1,
       note: "바닐라 라테를 주문하고, 코코넛 밀크가 있는지 물어봐요. Do you have / coconut milk? 처럼 두 덩어리로 묶어 말하고, 예/아니오 질문이라 끝으로 갈수록 목소리를 올려요.",
       lesson: 5,
-      // ②대화하기 대본 (12/3 팀 확정). say가 배열이면 앞 턴에서 고른 선택지 번호로 고른다.
+      // ②대화하기 대본 (12/3 팀 확정). 턴마다 등장인물 대사(say) → 학생이 말할 문장(line) 하나.
+      // 선택지는 두지 않는다 (발음 연습에 집중, 12/3 결정).
       // tts: 화면 글자와 다르게 읽힐 문장 (3턴은 마침표로 넘겨 끝이 내려가게 한다).
       // recast: 두 번 다 못 알아들었을 때 등장인물이 맞는 표현으로 되받아 말하는 말.
       talk: {
@@ -367,36 +368,23 @@
         turns: [
           {
             say: "Hi! What can I get started for you?",
-            options: [
-              { text: "Do you have coconut milk?", recast: "Oh, coconut milk?" },
-              { text: "Can I get a vanilla latte?", recast: "Oh, a vanilla latte?" },
-            ],
+            line: { text: "Do you have coconut milk?", recast: "Oh, coconut milk?" },
             point: [
-              "둘 다 예/아니오 질문이라 끝으로 갈수록 올라가요 ↗.",
-              "Do you have / coconut milk?, Can I get / a vanilla latte?처럼 두 덩어리로 묶어 말해요.",
+              "예/아니오 질문이라 끝으로 갈수록 올라가요 ↗.",
+              "Do you have / coconut milk?처럼 두 덩어리로 묶어 말해요.",
             ],
           },
           {
-            say: [
-              "Sorry, no coconut. We have oat and almond.",
-              "Sure! Any milk? We have oat and almond.",
-            ],
-            options: [
-              { text: "I'll do oat milk.", recast: "Oh, oat milk? Got it!" },
-              { text: "Almond milk, please.", recast: "Oh, almond milk? Got it!" },
-            ],
+            say: "Sorry, no coconut. We have oat and almond.",
+            line: { text: "I'll do oat milk.", recast: "Oh, oat milk? Got it!" },
             point: [
-              "OAT milk, AL-mond milk처럼 두 단어가 합쳐진 이름은 앞 단어에 힘을 줘요. 5단원 원리 그림의 CO-conut milk와 같은 규칙이에요.",
-              "almond는 미국에서 l을 거의 안 내고 '아먼드'처럼도 말해요.",
+              "OAT milk처럼 두 단어가 합쳐진 이름은 앞 단어에 힘을 줘요. 5단원 원리 그림의 CO-conut milk와 같은 규칙이에요.",
             ],
           },
           {
             say: "Would you like that iced or hot?",
             tts: "Would you like that iced or hot.",
-            options: [
-              { text: "Hot, please.", recast: "Hot? Got it!" },
-              { text: "Iced, please.", recast: "Iced? Got it!" },
-            ],
+            line: { text: "Iced, please.", recast: "Iced? Got it!" },
             point: [
               "바리스타 질문을 먼저 잘 들어 봐요. iced ↗ or hot ↘처럼 둘 중 하나를 고르는 질문은 끝이 내려가요. 1턴에서 내가 말한 예/아니오 질문(올라감)과 반대예요.",
               "Would you는 이어서 '우쥬'처럼 들려요(Could you와 같은 현상).",
@@ -442,29 +430,24 @@
         turns: [
           {
             say: "Would you like to go to lunch later?",
-            options: [
-              { text: "Yeah, that'd be great.", recast: "That'd be great? Awesome!" },
-              { text: "Sure, I'd love to.", recast: "You'd love to? Awesome!" },
-            ],
+            line: { text: "Sure, I'd love to.", recast: "You'd love to? Awesome!" },
             point: [
-              "대답에서 마음을 전하는 단어 GREAT, LOVE에 가장 힘을 줘요.",
-              "that'd, I'd처럼 줄여 말하는 부분은 짧고 가볍게 말해요.",
+              "대답에서 마음을 전하는 단어 LOVE에 가장 힘을 줘요. I'd처럼 줄여 말하는 부분은 짧고 가볍게 말해요.",
               "동료의 Would you도 '우쥬'처럼 이어서 들려요.",
-              "ⓑ 문장 끝의 to는 줄이지 않고 /tu/로 말해요. together의 to-(/tə/)와 비교해 보세요.",
+              "문장 끝의 to는 줄이지 않고 /tu/로 말해요. 2턴 together의 to-(/tə/)와 비교해 보세요.",
             ],
           },
           {
             say: "Great. I'll meet you back here at 12:30.",
-            options: [
-              {
-                text: "Then we can walk to the cafeteria together.",
-                recast: "Walk there together? Sure!",
-              },
-              { text: "Perfect. Let's eat together!", recast: "Eat together? Sure!" },
-            ],
+            line: {
+              text: "Then we can walk to the cafeteria together.",
+              recast: "Walk there together? Sure!",
+            },
             point: [
               "together는 둘째 음절 -GE-를 길고 분명하게 말해요. to-는 '투'가 아니라 약한 /tə/예요.",
               "cafeteria는 셋째 음절 -TE-에 강세가 있어요(caf·e·TE·ri·a).",
+              "walk의 l은 소리 내지 않아요(워크).",
+              "can, to the는 약하게 말해요(/kən/, /tə ðə/).",
             ],
           },
         ],
@@ -482,44 +465,32 @@
       end: 5,
       lines: ["Hey, Emma. Are you free on Saturday?", "Yes, I am."],
       focus: 1,
-      note: "친구에게 토요일에 시간이 있는지 물어봐요. Yes, I am은 yes 끝의 /s/를 다음 모음 I에 붙여 '예사이엠'처럼 이어 말해요. pick it up과 같은 연결 원리예요.",
+      note: "친구에게 토요일에 시간이 있는지 물어봐요. Yes, I am은 yes 끝의 /s/를 다음 모음 I에 붙이고, I와 am 사이에는 가벼운 /j/가 끼어 '예사이얌'처럼 이어 말해요. pick it up과 같은 연결 원리예요.",
       lesson: 4,
       talk: {
         who: "친구",
         turns: [
           {
             say: "Hey, Emma. Are you free on Saturday?",
-            options: [
-              { text: "Yes, I am.", recast: "Oh, you are? Great!" },
-              {
-                text: "Yeah, I'm off on Saturday.",
-                meaning: "I'm off = (일·학교) 쉬는 날이야",
-                recast: "Oh, you're off? Great!",
-              },
-            ],
+            line: { text: "Yes, I am.", recast: "Oh, you are? Great!" },
             point: [
-              "앞 단어 끝 자음을 다음 모음에 붙여요. Yes‿I am은 '예사이엠', I'm‿off‿on은 '아이모포온'처럼 들려요. pick‿it‿up과 같은 원리예요.",
+              "앞 단어 끝 자음을 다음 모음에 붙여요. Yes‿I는 yes 끝 /s/를 I에 붙여 '예사이'처럼 이어 말해요. pick‿it‿up과 같은 원리예요.",
+              "I‿am은 두 모음 사이에 가벼운 /j/가 끼어 '아이얌'처럼 들려요(see it과 같은 모음+모음 연결).",
             ],
           },
           {
             say: "Want to go to the movies?",
-            options: [
-              { text: "I'd love to. What time?", recast: "You'd love to? Great!" },
-              { text: "Sounds good! What's it about?", recast: "What's it about? Good question!" },
-            ],
+            line: {
+              text: "Sounds good! What's it about?",
+              recast: "What's it about? Good question!",
+            },
             point: [
-              "ⓐ What time?은 t를 두 번 터뜨리지 않고 한 번, 조금 길게 내요(같은 자음이 이어질 때. big game과 같은 현상).",
-              "ⓐ 문장 끝의 to는 줄이지 않고 /tu/로 말해요. together의 to-(/tə/)와 비교해 보세요.",
-              "ⓑ What's‿it‿about에서 it about의 t는 모음 사이에서 혀를 한 번 튕기는 소리(플랩)로 바뀌어 '왓츠이러바웃'처럼 들려요. 4단원 it up과 똑같은 현상이에요.",
+              "What's‿it‿about에서 it about의 t는 모음 사이에서 혀를 한 번 튕기는 소리(플랩)로 바뀌어 '왓츠이러바웃'처럼 들려요. 4단원 it up과 똑같은 현상이에요.",
               "실제 영상에서 Want to는 'wanna'처럼 들려요.",
             ],
           },
         ],
-        // 마지막 턴에서 고른 선택지에 따라
-        closing: [
-          "At seven. Great, see you Saturday!",
-          "It's a comedy. It starts at seven. See you Saturday!",
-        ],
+        closing: "It's a comedy. It starts at seven. See you Saturday!",
       },
     },
   ];
@@ -1063,19 +1034,27 @@
     button.disabled = true;
     button.textContent = "분석 중…";
     const current = working;
+    const sample = practiceObject().sample;
     try {
       const audio = await toWav(blob);
       const r = await fetch("/api/assess", {
         method: "POST",
         headers: {
           "Content-Type": "audio/wav",
-          "X-Reference-Text": encodeURIComponent(practiceObject().sample),
+          "X-Reference-Text": encodeURIComponent(sample),
         },
         body: audio,
       });
       const data = await r.json();
       if (!r.ok) throw Error(data.message || "분석을 완료하지 못했어요.");
       if (working !== current) return;
+      // 쇼츠 ③: 같은 문장을 다시 분석하면 지난번 결과와 한 줄로 비교한다 (changeLine).
+      // 단원 화면은 아직 쓰지 않는다 (나중에 단원 재도전에 연결).
+      working.prevAssessment =
+        working.type === "clip" && working.assessmentFor === sample && working.assessment?.metrics
+          ? working.assessment
+          : null;
+      working.assessmentFor = sample;
       working.assessment = data;
       working.feedback = data.metrics ? { state: "loading" } : null;
       $("#analysisArea").innerHTML = assessmentHTML(data);
@@ -1109,7 +1088,10 @@
     const singleWordNote = singleWord
       ? `<div class="metric" style="grid-column:span 2;display:flex;align-items:center;justify-content:center"><small style="font-size:12px;line-height:1.5;word-break:keep-all">한 단어 녹음은 유창성·운율을 재지 않아요.<br>문장 단원에서 확인할 수 있어요.</small></div>`
       : "";
-    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>${resultVisualHTML(data)}<div id="feedbackArea">${feedbackHTML()}</div>`;
+    const change = working?.prevAssessment
+      ? changeLineHTML(working.prevAssessment, data, changeTarget(practiceLessonId()))
+      : "";
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div>${change}<div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>${resultVisualHTML(data)}<div id="feedbackArea">${feedbackHTML()}</div>`;
   }
   // ── 결과 그림 (PR C2) ──────────────────────────────────────
   // Azure 숫자만으로 그린다. AI가 실패해도 점수 카드와 함께 바로 보인다.
@@ -1369,6 +1351,81 @@
     return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${tags}</div>${kind ? "" : visNote("소리·연결·억양 모두 알아듣기 쉽게 들렸어요.", "ok")}${body}`;
   }
 
+  // ── 녹음 전후 비교 한 줄 ("지난번 → 이번") ────────────────────
+  // 원래 기획서의 "녹음 전후 변화 비교". 같은 문장을 두 번 분석했을 때 무엇이 달라졌는지
+  // 한 줄로 보여 준다. 화면과 상관없는 함수라 단원 재도전에도 그대로 쓸 수 있다.
+  // target(선택): { word, phoneme }. 비교할 것을 고르는 순서:
+  //   ① 목표 단어 안의 목표 소리 (예: seat의 /iː/ 40 → 78)
+  //   ② 목표 단어 (예: together 55 → 80)
+  //   ③ 지난번에 가장 낮았던 단어 (빠진 단어가 있으면 그 단어: "안 들림 → 81")
+  //   ④ 전체 정확도
+  // 결과: { label, before, after, dir } (dir: "up" | "same" | "down"), 비교할 수 없으면 null
+  function changeLine(prev, next, target = {}) {
+    if (!prev?.metrics || !next?.metrics) return null;
+    const real = (d) => (d.words || []).filter((w) => w.errorType !== "Insertion");
+    const find = (d, word) => real(d).find((w) => visWord(w.word) === visWord(word));
+    // 빠진 단어는 0점으로 비교하고 "안 들림"으로 보여 준다.
+    const val = (w) =>
+      !w
+        ? null
+        : w.errorType === "Omission"
+          ? { n: 0, text: "안 들림" }
+          : Number.isFinite(w.accuracy)
+            ? { n: Math.round(w.accuracy), text: String(Math.round(w.accuracy)) }
+            : null;
+    const num = (x) =>
+      Number.isFinite(x) ? { n: Math.round(x), text: String(Math.round(x)) } : null;
+    let label = null,
+      a = null,
+      b = null;
+    if (target.word && target.phoneme) {
+      const sound = (d) =>
+        find(d, target.word)?.phonemes?.find((p) => visIpa(p.phoneme) === target.phoneme);
+      a = num(sound(prev)?.accuracy);
+      b = num(sound(next)?.accuracy);
+      if (a && b) label = `${target.word}의 /${target.phoneme}/`;
+    }
+    if (!label && target.word) {
+      a = val(find(prev, target.word));
+      b = val(find(next, target.word));
+      if (a && b) label = target.word;
+    }
+    if (!label) {
+      const lowest = real(prev)
+        .filter((w) => val(w))
+        .sort((x, y) => val(x).n - val(y).n)[0];
+      a = val(lowest);
+      b = lowest ? val(find(next, lowest.word)) : null;
+      if (a && b) label = lowest.word;
+    }
+    if (!label) {
+      a = num(prev.metrics.accuracy);
+      b = num(next.metrics.accuracy);
+      if (a && b) label = "정확도";
+    }
+    if (!label) return null;
+    const diff = b.n - a.n;
+    return {
+      label,
+      before: a.text,
+      after: b.text,
+      dir: diff >= 5 ? "up" : diff <= -5 ? "down" : "same",
+    };
+  }
+  function changeLineHTML(prev, next, target) {
+    const c = changeLine(prev, next, target);
+    if (!c) return "";
+    const say = { up: "더 분명해졌어요", same: "비슷해요", down: "이번엔 조금 낮아요" }[c.dir];
+    return visNote(
+      `<b>지난번 → 이번</b> · ${esc(c.label)} ${esc(c.before)} → ${esc(c.after)} · ${say}`,
+      c.dir === "down" ? "low" : "ok",
+    );
+  }
+  // 단원별 비교 기준 (1단원은 seat의 /iː/, 2단원은 together, 나머지는 가장 낮았던 단어)
+  function changeTarget(lessonId) {
+    if (lessonId === 1) return { word: "seat", phoneme: "iː" };
+    return { word: visLessons[lessonId]?.target?.word };
+  }
   function resultVisualHTML(data) {
     const id = practiceLessonId();
     if (!data?.metrics || !id) return "";
@@ -1605,9 +1662,9 @@
   }
   const clipTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   // ── 쇼츠 장면 창: ①보기(유튜브) → ②대화하기(장면 그림·말풍선·TTS) → ③되돌아보기 ──
-  // working(쇼츠): phase 0~2, turn(지금 턴), choices(턴마다 고른 선택지), option(이번 턴 선택),
-  // asked(이번 턴에 이미 되물었는지), sub(choose 고르기 · speak 녹음 · judging 판정 중 ·
-  // self 스스로 판단 · done 끝), log(말풍선), results(턴별 결과), reviewIdx(③에서 볼 턴)
+  // working(쇼츠): phase 0~2, turn(지금 턴), asked(이번 턴에 이미 되물었는지),
+  // sub(speak 녹음 · judging 판정 중 · self 스스로 판단 · done 끝), log(말풍선),
+  // results(턴별 결과), reviewIdx(③에서 볼 턴)
   function clipModal(id) {
     const c = clips[id] || clips[0];
     cleanRecording();
@@ -1661,13 +1718,10 @@
   }
 
   // ── ②대화하기 ──
-  const pickBy = (v, i) => (Array.isArray(v) ? (v[i] ?? v[0]) : v);
-  // 턴 t에서 등장인물이 할 말. 앞 턴에서 고른 선택지에 따라 달라질 수 있다.
+  // 턴 t에서 등장인물이 할 말 (tts가 있으면 소리는 그걸로 읽는다)
   function talkLine(c, t) {
     const turn = c.talk.turns[t];
-    const prev = t > 0 ? (working.choices[t - 1] ?? 0) : 0;
-    const say = pickBy(turn.say, prev);
-    return { say, tts: pickBy(turn.tts, prev) || say };
+    return { say: turn.say, tts: turn.tts || turn.say };
   }
   function talkSay(entry, rate) {
     if (entry) speak(entry.tts || entry.text, rate);
@@ -1684,11 +1738,9 @@
     Object.assign(working, {
       started: true,
       turn: 0,
-      choices: [],
-      option: null,
       asked: false,
       slowShown: false,
-      sub: "choose",
+      sub: "speak",
       log: [],
       results: [],
       reviewIdx: null,
@@ -1720,7 +1772,7 @@
     }
     w.sub = "judging";
     renderClip(true);
-    const sentence = clips[w.clip].talk.turns[w.turn].options[w.option].text;
+    const sentence = clips[w.clip].talk.turns[w.turn].line.text;
     let data = null;
     try {
       const audio = await toWav(blob);
@@ -1762,9 +1814,9 @@
   function talkJudge(ok, data = null, self = false) {
     const w = working,
       c = clips[w.clip],
-      opt = c.talk.turns[w.turn].options[w.option];
+      opt = c.talk.turns[w.turn].line;
     const r = (w.results[w.turn] ||= { asked: false, recast: false, self: false, data: null });
-    Object.assign(r, { text: opt.text, choice: w.option });
+    r.text = opt.text;
     if (data) r.data = data;
     if (self) r.self = true;
     if (!ok && !w.asked) {
@@ -1789,20 +1841,17 @@
   function talkNext(prefix) {
     const w = working,
       c = clips[w.clip];
-    w.choices[w.turn] = w.option;
     cleanRecording();
     w.turn += 1;
-    w.option = null;
     w.asked = false;
     w.slowShown = false;
     let line;
     if (w.turn >= c.talk.turns.length) {
-      const say = pickBy(c.talk.closing, w.choices.at(-1) ?? 0);
-      line = { say, tts: say };
+      line = { say: c.talk.closing, tts: c.talk.closing };
       w.sub = "done";
     } else {
       line = talkLine(c, w.turn);
-      w.sub = "choose";
+      w.sub = "speak";
     }
     talkPush("char", line.say, line.tts);
     renderClip(true);
@@ -1826,18 +1875,15 @@
     if (w.sub === "done")
       return `${stage}<div id="talkNow" class="notebox talkpoint">${icon("check", 14)} 대화를 끝까지 마쳤어요. 되돌아보기에서 내가 말한 문장을 다시 살펴봐요.</div>`;
     const turn = T.turns[w.turn];
-    const locked = w.asked || w.sub === "judging";
-    const options = `<div class="choices talkchoices">${turn.options.map((o, i) => `<button class="choice ${w.option === i ? "selected" : ""}" data-act="talkChoose" data-option="${i}" aria-pressed="${w.option === i}" ${locked ? "disabled" : ""}>${"ⓐⓑ"[i]} ${esc(o.text)}${o.meaning ? `<small>${esc(o.meaning)}</small>` : ""}</button>`).join("")}</div>`;
-    const point = `<div class="notebox talkpoint"><strong>${w.turn + 1}턴 발음 포인트</strong><ul>${turn.point.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
-    let action = `<p class="subtle" style="text-align:center">${w.turn + 1} / ${T.turns.length}턴 · 대답을 하나 골라요.</p>`;
-    if (w.option !== null && w.sub === "speak") action = talkSpeakHTML(T, turn.options[w.option]);
+    const point = `<div class="notebox talkpoint"><strong>${w.turn + 1} / ${T.turns.length}턴 발음 포인트</strong><ul>${turn.point.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+    let action = talkSpeakHTML(T, turn.line);
     if (w.sub === "judging")
       action = `<p class="subtle" style="text-align:center" aria-live="polite">${esc(T.who)}가 듣고 있어요…</p>`;
     if (w.sub === "self") action = talkSelfHTML(T);
-    return `${stage}<div id="talkNow">${point}${options}${action}</div>`;
+    return `${stage}<div id="talkNow">${point}${action}</div>`;
   }
   function talkSpeakHTML(T, opt) {
-    return `<div class="recordzone talkrecord">${working.asked ? `<p class="talkask">${esc(T.who)}가 잘 못 알아들었어요. 같은 문장을 한 번 더, 또박또박 말해 봐요.</p>` : ""}<div class="modeltext" style="margin:0 0 6px">${esc(opt.text)}</div><button class="textbtn" data-act="speak" data-text="${esc(opt.text)}">${icon("speaker", 14)} 이 문장 들어 보기</button><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 누르고 말한 뒤, 다시 눌러 멈춰요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow" style="justify-content:center"><button class="primary" id="talkSend" data-act="talkSend" ${blob ? "" : "disabled"}>이렇게 말하기 ${icon("arrow", 14)}</button></div><button class="textbtn talknomic" data-act="talkNoMic">마이크가 안 되나요? 녹음 없이 소리 내어 말했어요</button></div>`;
+    return `<div class="recordzone talkrecord">${working.asked ? `<p class="talkask">${esc(T.who)}가 잘 못 알아들었어요. 같은 문장을 한 번 더, 또박또박 말해 봐요.</p>` : ""}<span class="tag green">이번에 말할 문장</span><div class="modeltext" style="margin:8px 0 6px">${esc(opt.text)}</div><button class="textbtn" data-act="speak" data-text="${esc(opt.text)}">${icon("speaker", 14)} 이 문장 들어 보기</button><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 누르고 말한 뒤, 다시 눌러 멈춰요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow" style="justify-content:center"><button class="primary" id="talkSend" data-act="talkSend" ${blob ? "" : "disabled"}>이렇게 말하기 ${icon("arrow", 14)}</button></div><button class="textbtn talknomic" data-act="talkNoMic">마이크가 안 되나요? 녹음 없이 소리 내어 말했어요</button></div>`;
   }
   function talkSelfHTML(T) {
     return `<div class="recordzone talkrecord"><h4 style="margin:0">${esc(T.who)}가 알아들었을까요?</h4><p class="subtle" style="margin:6px 0 0">${blob ? "내 녹음을 다시 듣고 골라요." : "방금 말한 것을 떠올리며 골라요."}${assessAvailable ? " (지금은 자동 판정을 쓸 수 없어요.)" : ""}</p><div class="audioarea" id="audioArea"></div><div class="smallrow" style="justify-content:center"><button class="primary" data-act="talkSelf" data-ok="1">네, 알아들었을 거예요</button><button class="outlinebtn" data-act="talkSelf" data-ok="0">아니요, 잘 안 들렸을 거예요</button></div></div>`;
@@ -1855,7 +1901,7 @@
   }
   function reviewSentence(w = working) {
     const r = (w.results || [])[reviewIndex(w)];
-    return r?.text || reviewTurn(w).options[0].text;
+    return r?.text || reviewTurn(w).line.text;
   }
   // ③에 들어오거나 볼 문장을 바꿀 때: 대화 중 받은 Azure 결과가 있으면 보여 주고,
   // AI 피드백은 여기서 한 번만 부른다 (Gemini 무료 횟수를 아끼려고 턴마다 부르지 않는다).
@@ -1867,6 +1913,8 @@
     w.reviewKey = key;
     cleanRecording();
     w.assessment = r?.data?.metrics ? r.data : null;
+    w.assessmentFor = reviewSentence(w);
+    w.prevAssessment = null;
     w.feedback = w.assessment ? { state: "loading" } : null;
     if (w.assessment) setTimeout(() => requestFeedback(w, w.assessment), 0);
   }
@@ -1886,7 +1934,7 @@
               : r.self
                 ? ["스스로 판단 · 통함", "ok"]
                 : ["한 번에 통함", "ok"];
-        return `<div class="reviewrow ${i === idx ? "active" : ""}"><span class="tag">${i + 1}턴</span><p>${esc(r?.text || turn.options[0].text)}</p>${visChip(visStyle[tone], label)}<button class="textbtn" data-act="reviewPick" data-id="${i}" ${i === idx ? "disabled" : ""}>${i === idx ? "보는 중" : "이 문장 보기"}</button></div>`;
+        return `<div class="reviewrow ${i === idx ? "active" : ""}"><span class="tag">${i + 1}턴</span><p>${esc(r?.text || turn.line.text)}</p>${visChip(visStyle[tone], label)}<button class="textbtn" data-act="reviewPick" data-id="${i}" ${i === idx ? "disabled" : ""}>${i === idx ? "보는 중" : "이 문장 보기"}</button></div>`;
       })
       .join("");
     const compare = T.compare
@@ -2040,14 +2088,6 @@
         $(".modal")?.scrollTo(0, 0);
         break;
       }
-      case "talkChoose":
-        if (working?.type !== "clip" || working.asked || working.sub === "judging") break;
-        if (recording) stopRecord();
-        cleanRecording();
-        working.option = Number(target.dataset.option);
-        working.sub = "speak";
-        renderClip(true);
-        break;
       case "talkSend":
         talkSend();
         break;
