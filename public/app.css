@@ -4751,3 +4751,316 @@ select:focus {
     font-size: 12px;
   }
 }
+
+/* Home screen Shorts-style paper cards — scoped strictly to .page-home and .home-* */
+.page-home .main {
+  padding: 0 24px 105px;
+}
+.page-home .topbar {
+  margin: 0 -24px 25px;
+}
+.page-home .footnote {
+  display: block;
+}
+.page-home .storybook-home {
+  background: transparent;
+  min-height: 0;
+  max-width: none;
+}
+.home-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 24px;
+}
+.home-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #fffdf4;
+  border: 1.5px solid #dbceb0;
+  border-radius: 13px 10px 14px 11px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #786a52;
+  box-shadow: 2px 3px 0 #e8dcc34d;
+  transition: transform 0.15s;
+}
+.home-status-pill:hover {
+  transform: translateY(-1px);
+}
+.home-status-pill strong {
+  color: #5d7858;
+}
+.home-status-pill.checkin {
+  background: #fff7dc;
+  border-color: #dec789;
+  color: #977837;
+}
+.home-status-pill.checked {
+  background: #eff4e4;
+  border-color: #c2d1ab;
+  color: #657e5c;
+}
+.home-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.home-step-card {
+  display: grid;
+  grid-template-columns: 155px 1fr;
+  text-align: left;
+  border: 2px solid #d7cbb0;
+  border-radius: 23px 17px 24px 18px;
+  background: #fffcf2;
+  overflow: visible;
+  position: relative;
+  box-shadow: 3px 5px 0 #ddcfaa65;
+  min-height: 156px;
+  padding: 0;
+  transform: rotate(-0.8deg);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.home-step-card:nth-child(2n) {
+  transform: rotate(0.8deg);
+}
+.home-step-card:hover {
+  transform: rotate(0) translateY(-2px);
+  box-shadow: 4px 7px 0 #d5c59b78;
+}
+.home-step-card:before {
+  content: "";
+  position: absolute;
+  width: 54px;
+  height: 14px;
+  left: 40%;
+  top: -8px;
+  background: #eee6ceab;
+  border-left: 1px dashed #cabd9c;
+  border-right: 1px dashed #cabd9c;
+  transform: rotate(-4deg);
+  z-index: 2;
+}
+.home-step-card.current {
+  border-color: #718e74;
+  background: #f4f9ee;
+  box-shadow: 3px 5px 0 #87a9894a;
+}
+.home-step-card.done {
+  border-color: #c5d4b2;
+  background: #fbfcf5;
+}
+.home-step-card.locked {
+  border-color: #c8bfa9;
+  background: #ebe5d6;
+  box-shadow: 2px 3px 0 #b8ae9640;
+  cursor: not-allowed;
+}
+.home-step-card.locked:hover {
+  transform: rotate(-0.8deg);
+  box-shadow: 2px 3px 0 #b8ae9640;
+}
+.home-step-card.locked:nth-child(2n):hover {
+  transform: rotate(0.8deg);
+}
+.home-step-scene {
+  height: 100%;
+  min-height: 152px;
+  border-radius: 20px 3px 3px 15px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  filter: saturate(0.78);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='x'%3E%3CfeTurbulence baseFrequency='.45' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.1' filter='url(%23x)' d='M0 0h80v80H0z'/%3E%3C/svg%3E");
+}
+.home-step-card.locked .home-step-scene {
+  filter: saturate(0.22) brightness(0.91);
+}
+.home-step-scene > svg {
+  width: 132px;
+  height: 106px;
+  max-width: 92%;
+  transition: transform 0.4s;
+}
+.home-step-card:hover .home-step-scene > svg {
+  transform: scale(1.05);
+}
+.home-step-card.locked:hover .home-step-scene > svg {
+  transform: none;
+}
+.home-step-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff8e6eb;
+  border: 1.5px solid #aa9776;
+  color: #7a6b52;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+.home-step-badge.done {
+  background: #e7eedb;
+  border-color: #87a989;
+  color: #597c63;
+}
+.home-step-badge.current {
+  background: #87a989;
+  border-color: #6b886d;
+  color: #fffdf3;
+}
+.home-step-badge.locked {
+  background: #ded8c6;
+  border-color: #a39984;
+  color: #726856;
+}
+.home-step-info {
+  padding: 22px 18px;
+  align-self: center;
+}
+.home-step-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.home-step-info .tag {
+  font-size: 9px;
+}
+.home-state-tag.current-pill {
+  background: #87a989;
+  color: #fffdf3;
+  border: 1px solid #718e74;
+}
+.home-step-lock {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #dfd9c7;
+  border: 1px solid #b5ac97;
+  color: #675e4e;
+  flex-shrink: 0;
+}
+.home-step-card.locked .tag {
+  background: #ddd6c4;
+  color: #6c6252;
+}
+.home-step-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #a3937b;
+  font-weight: 600;
+}
+.home-step-card.locked .home-step-time {
+  color: #7b7160;
+}
+.home-step-info h3 {
+  font-size: 19px;
+  line-height: 1.35;
+  margin: 9px 0 7px;
+  color: #786a52;
+  letter-spacing: -0.4px;
+}
+.home-step-card.locked .home-step-info h3 {
+  color: #5f5647;
+}
+.home-step-info p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: #a3937b;
+}
+.home-step-card.locked .home-step-info p {
+  color: #796f5e;
+}
+.home-hint {
+  text-align: center;
+  margin-top: 20px;
+}
+@media (max-width: 700px) {
+  .page-home .main {
+    padding: 0 19px 100px;
+  }
+  .page-home .topbar {
+    margin: 0 -19px 22px;
+  }
+  .home-status-bar {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .home-status-pill {
+    font-size: 11px;
+    padding: 8px 11px;
+  }
+  .home-steps {
+    gap: 20px;
+  }
+  .home-step-card {
+    grid-template-columns: 125px 1fr;
+    min-height: 140px;
+    border-radius: 20px 15px 22px 16px;
+  }
+  .home-step-scene {
+    min-height: 136px;
+    border-radius: 16px 0 0 13px;
+  }
+  .home-step-scene > svg {
+    width: 110px;
+    height: 92px;
+  }
+  .home-step-badge {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+    left: 8px;
+    bottom: 10px;
+  }
+  .home-step-lock {
+    width: 23px;
+    height: 23px;
+  }
+  .home-step-info {
+    padding: 18px 13px;
+  }
+  .home-step-info .tag {
+    font-size: 8px;
+  }
+  .home-step-time {
+    font-size: 9px;
+  }
+  .home-step-info h3 {
+    font-size: 16px;
+    margin: 7px 0 5px;
+  }
+  .home-step-info p {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .home-step-card {
+    grid-template-columns: 110px 1fr;
+  }
+  .home-step-info h3 {
+    font-size: 15px;
+  }
+  .home-step-info p {
+    font-size: 9px;
+  }
+}
