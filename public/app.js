@@ -916,8 +916,297 @@
     const singleWordNote = singleWord
       ? `<div class="metric" style="grid-column:span 2;display:flex;align-items:center;justify-content:center"><small style="font-size:12px;line-height:1.5;word-break:keep-all">한 단어 녹음은 유창성·운율을 재지 않아요.<br>문장 단원에서 확인할 수 있어요.</small></div>`
       : "";
-    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section><div id="feedbackArea">${feedbackHTML()}</div>`;
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div><div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>${resultVisualHTML(data)}<div id="feedbackArea">${feedbackHTML()}</div>`;
   }
+  // ── 결과 그림 (PR C2) ──────────────────────────────────────
+  // Azure 숫자만으로 그린다. AI가 실패해도 점수 카드와 함께 바로 보인다.
+  // 기준은 server/feedback.mjs와 같게 맞춘다: 소리 80점, 끊김 0.3초, 기능어 70%,
+  // 들린 소리 후보 10점 차이, 강세 음절 1.2배, 단어 끝 파열음은 오류로 보지 않음.
+  // 표현은 "알아듣기 쉬움 / 조금 더 분명하게"만 쓴다 ("원어민", "정답" 금지).
+  const visStyle = {
+    ok: "background:#e2e9d3;border:1.5px solid #b6c6a2;color:#4c5f40",
+    low: "background:#f9e2d9;border:1.5px solid #d99a86;color:#8f3d28",
+    mute: "background:#f3eedd;border:1.5px dashed #d8ccb0;color:#8a7a60",
+  };
+  const visIpa = (p) => ({ i: "iː", u: "uː" })[p] || p;
+  const visFinalStop = (ps, i) =>
+    i === ps.length - 1 && ["p", "t", "k", "b", "d", "g"].includes(ps[i].phoneme);
+  const visWord = (w) =>
+    String(w || "")
+      .toLowerCase()
+      .replace(/[’']/g, "'")
+      .replace(/[^a-z']/g, "");
+  const visChip = (style, html) =>
+    `<span style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:10px;font-size:13px;line-height:1.3;${style}">${html}</span>`;
+  const visLegend = (items) =>
+    `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11px;color:#7d6d55">${items.map(([style, label]) => `<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;${style}"></span>${label}</span>`).join("")}</div>`;
+  const visOkLow = visLegend([
+    [visStyle.ok, "알아듣기 쉬움"],
+    [visStyle.low, "조금 더 분명하게"],
+  ]);
+  const visNote = (text, tone = "low") =>
+    `<p style="margin:10px 0 0;font-size:13px;padding:8px 10px;border-radius:10px;${tone === "low" ? "background:#f9e2d9;color:#8f3d28" : "background:#eef1e2;color:#4c5f40"}">${text}</p>`;
+
+  // 문장에 실제로 있는 단어만 (덧붙은 단어 제외), 단어 사이 빈 시간 계산
+  function visSentence(data) {
+    const words = (data.words || []).filter((w) => w.errorType !== "Insertion");
+    return words.map((w, i) => {
+      const prev = words[i - 1];
+      let gap = null;
+      if (
+        prev &&
+        Number.isFinite(prev.offsetMs) &&
+        Number.isFinite(prev.durationMs) &&
+        Number.isFinite(w.offsetMs)
+      )
+        gap = w.offsetMs - (prev.offsetMs + prev.durationMs);
+      const omitted = w.errorType === "Omission" || prev?.errorType === "Omission";
+      return {
+        w,
+        gap,
+        azureBreak: !!w.break?.errorTypes?.includes("UnexpectedBreak"),
+        missingBreak: !!w.break?.errorTypes?.includes("MissingBreak"),
+        monotone: !!w.intonation?.errorTypes?.includes("Monotone"),
+        omittedNear: omitted,
+      };
+    });
+  }
+
+  function visPhonemes(data, lesson) {
+    const words = (data.words || []).filter((w) => w.errorType !== "Insertion");
+    const w =
+      words.find((x) => visWord(x.word) === visWord(lesson?.target?.word || lesson?.sample)) ||
+      words[0];
+    const ps = (w?.phonemes || []).filter((p) => Number.isFinite(p.accuracy));
+    if (!ps.length) return "";
+    const chips = ps
+      .map((p, i) =>
+        visFinalStop(ps, i)
+          ? visChip(visStyle.mute, `<b>/${esc(visIpa(p.phoneme))}/</b> 끝소리`)
+          : visChip(
+              p.accuracy >= 80 ? visStyle.ok : visStyle.low,
+              `<b>/${esc(visIpa(p.phoneme))}/</b> ${Math.round(p.accuracy)}`,
+            ),
+      )
+      .join("");
+    const target = ps.find((p) => visIpa(p.phoneme) === "iː");
+    let heard = "";
+    if (target && target.heard?.length) {
+      const [first] = target.heard;
+      const own = target.heard.find((h) => h.phoneme === target.phoneme);
+      const top = target.heard.slice(0, 2);
+      const bars = top
+        .map(
+          (h) =>
+            `<div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:38px">/${esc(visIpa(h.phoneme))}/</span><span style="flex:1;height:10px;border-radius:5px;background:#efe7d0;overflow:hidden"><span style="display:block;height:10px;width:${Math.max(0, Math.min(100, Math.round(h.score)))}%;background:${h.phoneme === target.phoneme ? "#8fa77e" : "#d98a72"}"></span></span><span style="width:26px;text-align:right">${Math.round(h.score)}</span></div>`,
+        )
+        .join("");
+      let line = "";
+      if (first && first.phoneme !== target.phoneme) {
+        const gap = Math.round(first.score - (own?.score ?? 0));
+        line =
+          gap >= 10
+            ? `/iː/ 자리에서 /${esc(visIpa(first.phoneme))}/ 소리에 더 가깝게 들렸어요.`
+            : `/iː/ 자리의 소리가 /${esc(visIpa(first.phoneme))}/ 소리와 잘 구별되지 않았어요.`;
+      } else line = "/iː/ 소리로 잘 들렸어요.";
+      heard = `<div style="margin-top:12px;padding:10px;border-radius:12px;background:#fbf8ea;border:1px solid #e5dcc2;display:flex;flex-direction:column;gap:6px"><p style="margin:0;font-size:13px;font-weight:600">/iː/ 자리에서 들린 소리</p>${bars}<p style="margin:0;font-size:12px;color:#7d6d55">${line}</p></div>`;
+    }
+    return `<p class="subtle" style="margin:0 0 8px">${esc(w.word)} 단어의 소리별 점수예요. 끝소리 /t/ 같은 파열음은 약하게 내도 괜찮아서 점수를 표시하지 않아요.</p><div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>${heard}${visOkLow}`;
+  }
+
+  function visSyllables(data, lesson) {
+    const words = (data.words || []).filter((w) => w.errorType !== "Insertion");
+    const w = words.find((x) => visWord(x.word) === visWord(lesson?.target?.word)) || words[0];
+    const ys = (w?.syllables || []).filter(
+      (y) => Number.isFinite(y.durationMs) && y.durationMs > 0,
+    );
+    const s = lesson?.target?.stressed ?? 1;
+    if (ys.length <= s) return "";
+    const max = Math.max(...ys.map((y) => y.durationMs));
+    const others = ys.filter((_, i) => i !== s);
+    const ratio = ys[s].durationMs / (others.reduce((t, y) => t + y.durationMs, 0) / others.length);
+    const flat = ratio < 1.2;
+    const boxes = ys
+      .map((y, i) => {
+        const h = Math.round(24 + (32 * y.durationMs) / max);
+        const style = i === s ? (flat ? visStyle.low : visStyle.ok) : visStyle.mute;
+        return `<div style="flex:${y.durationMs};min-width:44px;height:${h}px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:${i === s ? 16 : 13}px;font-weight:${i === s ? 700 : 400};${style}">${esc(y.syllable || y.grapheme || "")}</div>`;
+      })
+      .join("");
+    return `<p class="subtle" style="margin:0 0 8px">상자 넓이와 높이는 음절을 말한 길이예요. 강세 음절은 ${s + 1}번째예요.</p><div style="display:flex;align-items:flex-end;gap:6px">${boxes}</div>${flat ? visNote(`강세 음절이 다른 음절과 길이가 비슷해요 (${ratio.toFixed(1)}배). 강세 음절을 조금 더 길고 분명하게 말해 보세요.`) : visNote(`강세 음절이 다른 음절보다 ${ratio.toFixed(1)}배 길어서 강세가 잘 드러나요.`, "ok")}`;
+  }
+
+  function visRhythm(data, lesson) {
+    const content = lesson?.target?.content || ["like", "cup", "tea", "please"];
+    const func = lesson?.target?.function || ["a", "of"];
+    const words = (data.words || []).filter(
+      (w) => w.errorType !== "Insertion" && Number.isFinite(w.durationMs),
+    );
+    if (words.length < 2) return "";
+    const cs = words.filter((w) => content.includes(visWord(w.word)));
+    const cAvg = cs.length ? cs.reduce((t, w) => t + w.durationMs, 0) / cs.length : null;
+    const max = Math.max(...words.map((w) => w.durationMs));
+    let worst = null;
+    const cols = words
+      .map((w) => {
+        const k = visWord(w.word);
+        const isC = content.includes(k);
+        const isF = func.includes(k);
+        const pct = cAvg && isF ? Math.round((w.durationMs / cAvg) * 100) : null;
+        if (pct !== null && pct >= 70 && (!worst || pct > worst.pct)) worst = { word: w.word, pct };
+        const color = isC ? "#8fa77e" : pct !== null && pct >= 70 ? "#d98a72" : "#d9cfb5";
+        const h = Math.max(6, Math.round((72 * w.durationMs) / max));
+        return `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="height:76px;display:flex;align-items:flex-end;width:100%;justify-content:center"><div style="width:70%;max-width:40px;height:${h}px;border-radius:6px 6px 2px 2px;background:${color}"></div></div><span style="font-size:12px;${isC ? "font-weight:700" : ""};${pct !== null && pct >= 70 ? "color:#8f3d28" : ""};white-space:nowrap;font-size:11px;text-align:center">${esc(w.word)}</span></div>`;
+      })
+      .join("");
+    return `<p class="subtle" style="margin:0 0 8px">막대 높이는 단어를 말한 길이예요. 내용어는 길고 분명하게, a·of 같은 기능어는 짧게 말하면 알아듣기 쉬워요.</p><div style="display:flex;gap:4px;border-bottom:1.5px solid #e5d8bc;padding-bottom:4px">${cols}</div>${visLegend(
+      [
+        ["background:#8fa77e", "내용어"],
+        ["background:#d9cfb5", "기능어 (짧게 잘 말함)"],
+        ["background:#d98a72", "기능어가 조금 길어요"],
+      ],
+    )}${worst ? visNote(`${esc(worst.word)} 단어가 내용어 평균 길이의 ${worst.pct}%예요. 더 짧고 가볍게 말해 보세요.`) : cAvg ? visNote("기능어를 짧고 가볍게 말해서 리듬이 잘 드러나요.", "ok") : ""}`;
+  }
+
+  // 4단원: 단어 사이 끊김 (빈 시간 0.3초 이상 또는 Azure 끊김 표시)
+  // 5단원: Azure의 끊김·억양 표시 기준 (의미 단위 사이 쉼은 괜찮으므로 빈 시간만으로는 표시하지 않음)
+  function visFlow(data, mode) {
+    const items = visSentence(data);
+    if (!items.length) return "";
+    let breaks = 0;
+    let flat = 0;
+    const parts = items
+      .map((it, i) => {
+        let joint = "";
+        if (i > 0) {
+          const long = it.gap !== null && it.gap >= 300;
+          const isBreak = !it.omittedNear && (it.azureBreak || (mode === "linking" && long));
+          if (isBreak) {
+            breaks += 1;
+            joint = `<span style="color:#b04a33;font-weight:700;padding:0 6px">‖${long ? ` <small style="font-weight:400">${(it.gap / 1000).toFixed(1)}초</small>` : ""}</span>`;
+          } else if (mode === "flow" && it.missingBreak)
+            joint = `<span style="color:#7a6224;font-size:12px;padding:0 2px">(여기서 잠깐 쉬어요)</span>`;
+          else if (mode === "linking" && !it.omittedNear)
+            joint = `<span style="color:#8fa77e;padding:0 2px" aria-label="잘 이어짐">⌣</span>`;
+        }
+        if (it.monotone) flat += 1;
+        const om = it.w.errorType === "Omission";
+        const low = !om && Number.isFinite(it.w.accuracy) && it.w.accuracy < 70;
+        const deco =
+          mode === "flow" && it.monotone
+            ? "text-decoration:underline wavy #d98a72;text-underline-offset:5px;"
+            : "";
+        const word = om
+          ? visChip(visStyle.low, `${esc(it.w.word)} 안 들림`)
+          : `<span style="font-size:18px;${low ? "color:#8f3d28;" : ""}${deco}">${esc(it.w.word)}</span>`;
+        return joint + word;
+      })
+      .join(" ");
+    const legend =
+      mode === "linking"
+        ? visLegend([
+            ["background:#b04a33", "‖ 쉬지 않아도 되는 곳에서 쉼"],
+            ["background:#8fa77e", "⌣ 잘 이어짐"],
+          ])
+        : visLegend([
+            ["background:#b04a33", "‖ 예상하지 못한 끊김"],
+            ["background:#d98a72", "물결 밑줄: 높낮이가 평평하게 들림"],
+          ]);
+    const note =
+      mode === "linking"
+        ? breaks
+          ? visNote("빨간 ‖ 자리에서 앞 단어 끝 자음을 다음 단어 첫 모음에 붙여 말해 보세요.")
+          : visNote("단어 사이를 쉬지 않고 이어서 말했어요.", "ok")
+        : breaks || flat
+          ? visNote(
+              "Can I get / a cup of tea? 처럼 의미 단위 안에서는 이어 말하고, 마지막 중요한 단어에서 높낮이를 살려 보세요.",
+            )
+          : visNote("의미 단위로 자연스럽게 이어 말했어요.", "ok");
+    const sub =
+      mode === "linking"
+        ? "단어 사이에 0.3초 넘게 쉬면 ‖로 표시해요."
+        : "억양 곡선 대신, 끊긴 곳과 높낮이가 평평하게 들린 단어를 표시해요.";
+    return `<p class="subtle" style="margin:0 0 8px">${sub}</p><p style="margin:0;line-height:2.2;font-family:'DM Sans',sans-serif">${parts}</p>${legend}${note}`;
+  }
+
+  // 단어별 칩 (6단원에서 소리가 가장 약할 때)
+  function visWords(items) {
+    const chips = items
+      .map((it) =>
+        it.w.errorType === "Omission"
+          ? visChip(visStyle.low, `${esc(it.w.word)} 안 들림`)
+          : visChip(
+              Number.isFinite(it.w.accuracy) && it.w.accuracy < 70 ? visStyle.low : visStyle.ok,
+              `${esc(it.w.word)} ${Number.isFinite(it.w.accuracy) ? Math.round(it.w.accuracy) : ""}`,
+            ),
+      )
+      .join("");
+    const weak =
+      items.find((it) => it.w.errorType === "Omission") ||
+      items
+        .filter((it) => Number.isFinite(it.w.accuracy))
+        .sort((a, b) => a.w.accuracy - b.w.accuracy)[0];
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>${visOkLow}${weak ? visNote(`${esc(weak.w.word)} 단어를 모델 음성과 비교하고 조금 더 분명하게 말해 보세요.`) : ""}`;
+  }
+
+  // 6단원: 안 들린 단어·낮은 단어 → 끊김 → 억양 순으로 가장 약한 것 하나
+  function visWeakest(data) {
+    const items = visSentence(data);
+    const lowWord = items.some(
+      (it) =>
+        it.w.errorType === "Omission" || (Number.isFinite(it.w.accuracy) && it.w.accuracy < 70),
+    );
+    const brk = items.some(
+      (it, i) => i > 0 && !it.omittedNear && (it.azureBreak || (it.gap !== null && it.gap >= 300)),
+    );
+    const flat = items.some((it) => it.monotone);
+    const kind = lowWord ? "소리" : brk ? "연결" : flat ? "억양" : null;
+    const tags = ["소리", "연결", "억양"]
+      .map((k) =>
+        visChip(k === kind ? visStyle.low : visStyle.mute, k === kind ? `${k} ← 이번엔 이것` : k),
+      )
+      .join(" ");
+    const body =
+      kind === "소리"
+        ? visWords(items)
+        : kind === "억양"
+          ? visFlow(data, "flow")
+          : visFlow(data, "linking");
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${tags}</div>${kind ? "" : visNote("소리·연결·억양 모두 알아듣기 쉽게 들렸어요.", "ok")}${body}`;
+  }
+
+  function resultVisualHTML(data) {
+    if (!data?.metrics || working?.type !== "lesson") return "";
+    const id = Number(working.id);
+    const lesson = visLessons[id];
+    const title = {
+      1: "소리별 점수",
+      2: "음절 길이 비교",
+      3: "단어 길이 막대",
+      4: "어디서 끊겼을까?",
+      5: "말의 흐름 지도",
+      6: "이번에 가장 다시 볼 것 하나",
+    }[id];
+    let body = "";
+    try {
+      if (id === 1) body = visPhonemes(data, lesson);
+      else if (id === 2) body = visSyllables(data, lesson);
+      else if (id === 3) body = visRhythm(data, lesson);
+      else if (id === 4) body = visFlow(data, "linking");
+      else if (id === 5) body = visFlow(data, "flow");
+      else if (id === 6) body = visWeakest(data);
+    } catch {
+      body = "";
+    }
+    if (!body || !title) return "";
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>${title}</h3><span class="tag">내 녹음 그대로</span></div>${body}</section>`;
+  }
+  // 그림에 필요한 단원 정보 (server/feedback-lessons.mjs의 target과 같게)
+  const visLessons = {
+    1: { target: { word: "seat" } },
+    2: { target: { word: "together", stressed: 1 } },
+    3: { target: { content: ["like", "cup", "tea", "please"], function: ["a", "of"] } },
+  };
   // ── AI 피드백 (/api/feedback) ──────────────────────────────
   // 점수 카드는 바로 보여 주고, AI 칸은 "작성하고 있어요…" 뒤에 채운다.
   // 10초 안에 답이 없거나 실패하면 고정 안내 카드를 보여 준다.
