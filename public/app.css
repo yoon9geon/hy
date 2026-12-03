@@ -5019,7 +5019,7 @@ select:focus {
   border-color: #c8bfa9;
   background: #ebe5d6;
   box-shadow: 2px 3px 0 #b8ae9640;
-  cursor: not-allowed;
+  cursor: pointer;
 }
 .home-step-card.locked:hover {
   transform: rotate(-0.8deg);
@@ -5221,4 +5221,19 @@ select:focus {
   .home-step-info p {
     font-size: 9px;
   }
+}
+
+/* 부드러운 잠금 확인 창 */
+.softlock p {
+  margin: 0 0 18px;
+  line-height: 1.6;
+}
+.softlock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.softlock-actions button {
+  flex: 1 1 140px;
+  justify-content: center;
 }
