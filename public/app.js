@@ -712,7 +712,7 @@
       body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button><div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
-      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<div class="explainrows">${l.guide.map((g, i) => `<div class="explainrow"><span>${i + 1}</span><div><h4>${["먼저 들어요", "소리를 발견해요", "다시 말해요"][i]}</h4><p>${g}</p></div></div>`).join("")}</div>${l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : ""}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
+      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<div class="explainrows">${l.guide.map((g, i) => `<div class="explainrow"><span>${i + 1}</span><div><h4>${["먼저 들어요", "소리를 발견해요", "다시 말해요"][i]}</h4><p>${g}</p></div></div>`).join("")}</div>${l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : principleFigure(l.id)}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
     }
     if (working.step === 2) {
       body = `<div class="lessonheading"><span class="tag">RECORD & COMPARE</span><h3>이번에는 나의 목소리로.</h3><p>아래 문장을 녹음하고, 모델 음성과 비교해보세요.</p></div><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${recordUI(l)}<div id="analysisArea">${working.assessment ? assessmentHTML(working.assessment) : ""}</div>${teacherForLesson(l.id)}`;
@@ -1202,6 +1202,68 @@
     if (!body || !title) return "";
     return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>${title}</h3><span class="tag">내 녹음 그대로</span></div>${body}</section>`;
   }
+  // ── 원리 그림 (PR D) ──────────────────────────────────────
+  // ②원리 이해하기에 두는 고정 그림. 녹음 데이터와 무관하다.
+  // 녹음 후 결과 그림(resultVisualHTML)과 같은 상자·점·⌣ 모양과 색을 써서 이어지게 한다.
+  // 고정 그림이라 판정 색(코랄)은 쓰지 않고 세이지로만 강조한다.
+  const pfStrong = "background:#cfdcbd;border:1.5px solid #9fb38b;color:#3f5234";
+  const pfWeak = "background:#f3eedd;border:1.5px solid #e1d6bb;color:#8a7a60";
+  const pfCaption = (text) =>
+    `<p style="margin:10px 0 0;font-size:13px;line-height:1.6;color:#6a5c45">${text}</p>`;
+
+  function principleFigure(id) {
+    let body = "";
+    if (id === 2) {
+      const syl = [
+        ["to", "/tə/", 56, 34, pfWeak, 14],
+        ["GE", "/ˈɡe/", 110, 60, pfStrong, 20],
+        ["ther", "/ðər/", 64, 34, pfWeak, 14],
+      ];
+      body = `<div style="display:flex;align-items:flex-end;gap:6px">${syl
+        .map(
+          ([t, ipa, w, h, st, fs]) =>
+            `<div style="flex:${w} 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="width:100%;height:${h}px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:${fs}px;font-weight:${fs > 14 ? 700 : 400};${st}">${t}</div><small style="font-size:11px;color:#8a7a60">${ipa}</small></div>`,
+        )
+        .join(
+          "",
+        )}</div>${pfCaption("GE는 더 길고 분명하게, to와 ther는 짧고 가볍게. 강세 없는 to는 '투'가 아니라 약한 /tə/(schwa)예요.")}`;
+    } else if (id === 3) {
+      const words = [
+        ["I'd", 0],
+        ["like", 1],
+        ["a", 0],
+        ["cup", 1],
+        ["of", 0],
+        ["tea,", 1],
+        ["please", 1],
+      ];
+      body = `<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:2px">${words
+        .map(
+          ([w, big]) =>
+            `<div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="height:30px;display:flex;align-items:center"><span style="display:block;width:${big ? 26 : 10}px;height:${big ? 26 : 10}px;border-radius:50%;background:${big ? "#8fa77e" : "#d9cfb5"}"></span></div><span style="font-size:12px;white-space:nowrap;${big ? "font-weight:700;color:#3f5234" : "color:#8a7a60"}">${w}</span></div>`,
+        )
+        .join("")}</div>${visLegend([
+        ["background:#8fa77e;border-radius:50%", "내용어: 크고 분명하게"],
+        ["background:#d9cfb5;border-radius:50%", "기능어: 작고 가볍게"],
+      ])}${pfCaption("큰 점이 박자를 만들어요. a는 /ə/, of는 /əv/처럼 약한 형태(weak form)로 짧게 지나가요.")}`;
+    } else if (id === 4) {
+      const link = `<span style="color:#8fa77e;font-size:20px;padding:0 2px" aria-label="이어서">⌣</span>`;
+      body = `<p style="margin:0;font-size:24px;font-family:'DM Sans',sans-serif;text-align:center">Pick${link}it${link}up</p><p style="margin:4px 0 0;text-align:center;font-size:15px;color:#3f5234;font-weight:600">피 · 키 · 럽</p><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px">${visChip(pfStrong, "pick의 /k/ → it 앞에 붙여요")}${visChip(pfStrong, "it up의 t는 플랩 [ɾ]")}</div>${pfCaption("it up의 /t/는 모음 사이에서 혀를 한 번 튕기는 소리(플랩 [ɾ])로 바뀌어 '피키럽'처럼 들려요. 끝 자음 뒤에 '으'를 넣으면(피크 이트) 끊겨 들려요.")}`;
+    } else if (id === 5) {
+      body = `<div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;justify-content:center;padding-top:30px">${visChip(pfWeak, "Can I get")}<span style="color:#b6a888;font-size:18px">/</span><span style="display:inline-flex;align-items:flex-end;gap:4px;padding:6px 10px;border-radius:10px;font-size:13px;${pfStrong}">a cup of <b style="position:relative;font-size:16px">tea?<svg width="34" height="26" viewBox="0 0 34 26" aria-hidden="true" style="position:absolute;right:-14px;top:-26px"><path d="M3 22 C 14 22, 22 16, 28 5" fill="none" stroke="#5f7350" stroke-width="2.2" stroke-linecap="round"/><path d="M21 6 L29 3 L29 12" fill="none" stroke="#5f7350" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b></span></div>${pfCaption("의미 단위 안에서는 쉬지 않고 이어 말하고, 묶음 사이에서만 짧게 쉬어요. 예/아니오 질문은 낮게 시작해 마지막 중요한 단어 tea에서 올라가요. can은 /kən/으로 약해져요.")}`;
+    } else if (id === 6) {
+      const small = (w) => `<span style="font-size:14px;color:#8a7a60">${w}</span>`;
+      body = `<p style="margin:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-family:'DM Sans',sans-serif">${small("Could")}${small("I")}${small("have")}<span style="font-size:26px;font-weight:700;padding:2px 10px;border-radius:10px;${pfStrong}">JUICE</span><span><span style="font-size:14px;color:#8a7a60">in-</span><span style="font-size:19px;font-weight:700;color:#4c5f40">STEAD</span><span style="font-size:14px;color:#8a7a60">?</span></span></p>${visLegend(
+        [
+          [pfStrong, "가장 두드러짐 (tonic accent)"],
+          ["background:#4c5f40", "강세 음절"],
+        ],
+      )}${pfCaption("juice가 대조·새 정보라 가장 두드러져요(tonic accent). instead는 둘째 음절 -STEAD에 강세가 있지만 juice보다 약해요. could I는 '쿠다이'처럼 이어 말해요.")}`;
+    }
+    if (!body) return "";
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>원리 그림</h3><span class="tag">소리의 모양</span></div>${body}</section>`;
+  }
+
   // 그림에 필요한 단원 정보 (server/feedback-lessons.mjs의 target과 같게)
   const visLessons = {
     1: { target: { word: "seat" } },
