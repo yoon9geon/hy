@@ -15,6 +15,10 @@
 //   1단원 짝은 "feel, fill"처럼 쉼표로 적는다 (듣기 버튼이 "-"를 "마이너스"로 읽을 수 있어서).
 //   (AI가 "Turn on it."처럼 어색한 문장을 만든 적이 있어서, 12/3부터 미리 정한 목록을 쓴다.)
 //   구동사는 "Turn it on."처럼 목적어를 가운데에 둔다. 단원 예시 문장(sample)은 넣지 않는다.
+//
+// shorts: 쇼츠 ②대화하기에서 학생이 말하는 문장 (public/app.js의 clips[].talk 선택지와 같게).
+//   ③되돌아보기의 AI 피드백은 이 목록에 있는 문장만 "연습 문장"으로 받는다.
+//   브라우저가 아무 문장이나 보내 프롬프트에 끼워 넣지 못하게 하려는 것이다.
 
 export const feedbackLessons = {
   1: {
@@ -104,6 +108,15 @@ export const feedbackLessons = {
       "Do you have a smaller size?",
       "Can I get a glass of water?",
       "Could I have a slice of cake?",
+    ],
+    // 카페 장면
+    shorts: [
+      "Do you have coconut milk?",
+      "Can I get a vanilla latte?",
+      "I'll do oat milk.",
+      "Almond milk, please.",
+      "Hot, please.",
+      "Iced, please.",
     ],
   },
   6: {

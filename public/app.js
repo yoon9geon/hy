@@ -359,6 +359,66 @@
       focus: 1,
       note: "바닐라 라테를 주문하고, 코코넛 밀크가 있는지 물어봐요. Do you have / coconut milk? 처럼 두 덩어리로 묶어 말하고, 예/아니오 질문이라 끝으로 갈수록 목소리를 올려요.",
       lesson: 5,
+      // ②대화하기 대본 (12/3 팀 확정). say가 배열이면 앞 턴에서 고른 선택지 번호로 고른다.
+      // tts: 화면 글자와 다르게 읽힐 문장 (3턴은 마침표로 넘겨 끝이 내려가게 한다).
+      // recast: 두 번 다 못 알아들었을 때 등장인물이 맞는 표현으로 되받아 말하는 말.
+      talk: {
+        who: "바리스타",
+        turns: [
+          {
+            say: "Hi! What can I get started for you?",
+            options: [
+              { text: "Do you have coconut milk?", recast: "Oh, coconut milk?" },
+              { text: "Can I get a vanilla latte?", recast: "Oh, a vanilla latte?" },
+            ],
+            point: [
+              "둘 다 예/아니오 질문이라 끝으로 갈수록 올라가요 ↗.",
+              "Do you have / coconut milk?, Can I get / a vanilla latte?처럼 두 덩어리로 묶어 말해요.",
+            ],
+          },
+          {
+            say: [
+              "Sorry, no coconut. We have oat and almond.",
+              "Sure! Any milk? We have oat and almond.",
+            ],
+            options: [
+              { text: "I'll do oat milk.", recast: "Oh, oat milk? Got it!" },
+              { text: "Almond milk, please.", recast: "Oh, almond milk? Got it!" },
+            ],
+            point: [
+              "OAT milk, AL-mond milk처럼 두 단어가 합쳐진 이름은 앞 단어에 힘을 줘요. 5단원 원리 그림의 CO-conut milk와 같은 규칙이에요.",
+              "almond는 미국에서 l을 거의 안 내고 '아먼드'처럼도 말해요.",
+            ],
+          },
+          {
+            say: "Would you like that iced or hot?",
+            tts: "Would you like that iced or hot.",
+            options: [
+              { text: "Hot, please.", recast: "Hot? Got it!" },
+              { text: "Iced, please.", recast: "Iced? Got it!" },
+            ],
+            point: [
+              "바리스타 질문을 먼저 잘 들어 봐요. iced ↗ or hot ↘처럼 둘 중 하나를 고르는 질문은 끝이 내려가요. 1턴에서 내가 말한 예/아니오 질문(올라감)과 반대예요.",
+              "Would you는 이어서 '우쥬'처럼 들려요(Could you와 같은 현상).",
+              "대답도 평서문이라 내려가요. iced는 끝 /st/ 뒤에 '으'를 넣지 않아요(아이스트 ✕).",
+            ],
+          },
+        ],
+        closing: "Great! That'll be five forty.",
+        // ③되돌아보기에 나란히 보여 줄 억양 비교
+        compare: [
+          {
+            text: "Do you have coconut milk?",
+            up: true,
+            label: "예/아니오 질문 · 1턴에서 내가 말함",
+          },
+          {
+            text: "Would you like that iced or hot?",
+            up: false,
+            label: "둘 중 고르는 질문 · 3턴에서 들음",
+          },
+        ],
+      },
     },
     {
       title: "Lunch on day one",
@@ -532,7 +592,7 @@
     return `<svg viewBox="0 0 170 135" xmlns="http://www.w3.org/2000/svg"><circle cx="148" cy="14" r="16" fill="#fff" opacity=".35"/><circle cx="19" cy="88" r="25" fill="#fff" opacity=".25"/>${art}</svg>`;
   }
   function shorts() {
-    return `<div class="shortsgrid">${clips.map((c, i) => `<button class="shortcard" data-act="clip" data-id="${i}"><div class="shortscene" style="background:${c.color}">${sceneSvg(i)}<span class="sceneplay">${icon("play", 15)}</span></div><div class="shortinfo"><span class="tag ${i === 1 ? "orange" : i === 2 ? "" : "green"}">${c.topic} · 유튜브 쇼츠</span><h3>${c.title}</h3><p>${c.subtitle}</p></div></button>`).join("")}</div><p class="modehint">실제 유튜브 쇼츠에서 대사 한 구간만 골라 보여 줘요. 영상 출처(채널)는 장면을 열면 보여요.</p>`;
+    return `<div class="shortsgrid">${clips.map((c, i) => `<button class="shortcard" data-act="clip" data-id="${i}"><div class="shortscene" style="background:${c.color}">${sceneSvg(i)}<span class="sceneplay">${icon("play", 15)}</span></div><div class="shortinfo"><span class="tag ${i === 1 ? "orange" : i === 2 ? "" : "green"}">${c.topic} · 유튜브 쇼츠</span><h3>${c.title}</h3><p>${c.subtitle}</p></div></button>`).join("")}</div><p class="modehint">① 실제 유튜브 쇼츠의 대사 구간을 보고 → ② 등장인물과 짧게 대화하고 → ③ 내가 한 말을 되돌아봐요. 영상 출처(채널)는 장면을 열면 보여요.</p>`;
   }
   function home() {
     const positions = [
@@ -723,7 +783,26 @@
         apply: x.word,
       };
     }
+    // 쇼츠 ③되돌아보기: 연결 단원의 설명을 쓰되, 연습 문장은 대화에서 내가 말한 문장으로 바꾼다.
+    // (자동 분석 analyze가 이 sample을 정답 문장으로 Azure에 보낸다.)
+    if (working?.type === "clip") {
+      const l = lessonBy(clips[working.clip].lesson);
+      const s = reviewSentence();
+      return {
+        ...l,
+        sample: s,
+        marked: esc(s),
+        guide: [l.guide[0], ...reviewTurn().point],
+        apply: s,
+      };
+    }
     return lessonBy(working?.id);
+  }
+  // 지금 연습이 어느 단원 기준인지 (결과 그림·AI 피드백용). 발음 사전 연습이면 null.
+  function practiceLessonId(w = working) {
+    if (w?.type === "lesson") return Number(w.id);
+    if (w?.type === "clip") return clips[w.clip].lesson;
+    return null;
   }
   function stepTabs() {
     return `<div class="steptabs">${["듣고 발견하기", "원리 이해하기", "녹음 · 비교", "새 문장에 적용"].map((x, i) => `<button class="steptab ${working.step === i ? "active" : ""}" data-act="step" data-step="${i}">${i + 1}. ${x}</button>`).join("")}</div>`;
@@ -817,6 +896,7 @@
         if (stream) stream.getTracks().forEach((t) => t.stop());
         stream = null;
         attachRecording();
+        if ($("#talkSend")) $("#talkSend").disabled = false; // 쇼츠 ②대화하기
         if (!state.recordDays.includes(today())) {
           state.recordDays.push(today());
           save();
@@ -1220,8 +1300,8 @@
   }
 
   function resultVisualHTML(data) {
-    if (!data?.metrics || working?.type !== "lesson") return "";
-    const id = Number(working.id);
+    const id = practiceLessonId();
+    if (!data?.metrics || !id) return "";
     const lesson = visLessons[id];
     const title = {
       1: "소리별 점수",
@@ -1317,11 +1397,14 @@
   // 점수 카드는 바로 보여 주고, AI 칸은 "작성하고 있어요…" 뒤에 채운다.
   // 10초 안에 답이 없거나 실패하면 고정 안내 카드를 보여 준다.
   async function requestFeedback(current, data) {
-    if (current.type !== "lesson" || !feedbackAvailable) {
+    const lessonId = practiceLessonId(current);
+    if (!lessonId || !feedbackAvailable) {
       current.feedback = { state: "fallback" };
       showFeedback(current);
       return;
     }
+    // 쇼츠 대화 문장은 서버의 허용 목록(feedback-lessons.mjs의 shorts)에 있는 문장만 받는다.
+    const extra = current.type === "clip" ? { sentence: reviewSentence(current) } : {};
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     let result = { state: "fallback", reason: "timeout" };
@@ -1329,7 +1412,7 @@
       const r = await fetch("/api/feedback", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lesson: current.id, assessment: data }),
+        body: JSON.stringify({ lesson: lessonId, assessment: data, ...extra }),
         signal: controller.signal,
       });
       const body = await r.json();
@@ -1451,24 +1534,302 @@
     return `https://www.youtube.com/embed/${encodeURIComponent(c.videoId)}?${q}`;
   }
   const clipTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  // ── 쇼츠 장면 창: ①보기(유튜브) → ②대화하기(장면 그림·말풍선·TTS) → ③되돌아보기 ──
+  // working(쇼츠): phase 0~2, turn(지금 턴), choices(턴마다 고른 선택지), option(이번 턴 선택),
+  // asked(이번 턴에 이미 되물었는지), sub(choose 고르기 · speak 녹음 · judging 판정 중 ·
+  // self 스스로 판단 · done 끝), log(말풍선), results(턴별 결과), reviewIdx(③에서 볼 턴)
   function clipModal(id) {
     const c = clips[id] || clips[0];
-    working = { type: "clip", clip: id };
+    cleanRecording();
+    working = { type: "clip", clip: clips[id] ? id : 0, phase: 0, started: false };
     // 영상 재생은 iframe 안에서 일어나 감지할 수 없으므로, 장면을 연 날을 듣기한 날로 센다.
     if (!state.listenDays.includes(today())) {
       state.listenDays.push(today());
       save();
     }
+    showModal(clipModalHTML(c));
+  }
+  function renderClip(focusNow = false) {
+    const modal = $(".modal");
+    if (!modal || working?.type !== "clip") return;
+    modal.innerHTML = clipModalHTML(clips[working.clip]);
+    if (blob && $("#audioArea")) attachRecording();
+    if (focusNow) $("#talkNow")?.scrollIntoView({ block: "nearest" });
+  }
+  function clipModalHTML(c) {
+    const p = working.phase;
+    const tabs = `<div class="steptabs">${["보기", "대화하기", "되돌아보기"].map((x, i) => `<button class="steptab ${p === i ? "active" : ""}" data-act="clipPhase" data-step="${i}">${i + 1}. ${x}</button>`).join("")}</div>`;
+    const practice = (cls) =>
+      `<button class="${cls}" data-act="lesson" data-id="${c.lesson}">대사 연습하기 ${icon("arrow", 15)}</button>`;
+    let body, actions;
+    if (p === 0) {
+      body = clipWatchHTML(c);
+      actions = `${practice("outlinebtn")}<button class="primary" data-act="clipPhase" data-step="1">대화하기로 ${icon("arrow", 15)}</button>`;
+    } else if (p === 1) {
+      body = talkHTML(c);
+      actions =
+        working.sub === "done"
+          ? `<button class="outlinebtn" data-act="talkRestart">다시 대화하기</button><button class="primary" data-act="clipPhase" data-step="2">되돌아보기로 ${icon("arrow", 15)}</button>`
+          : `<button class="outlinebtn" data-act="talkRestart">처음부터</button>`;
+    } else {
+      body = reviewHTML(c);
+      actions = practice("primary");
+    }
+    return (
+      modalHeader("SHORTS LAB · " + ["WATCH", "TALK", "LOOK BACK"][p], c.title) +
+      `<div class="modalbody">${tabs}${body}</div><footer class="modalfoot"><span class="subtle">${c.subtitle}</span><div class="stepactions">${actions}</div></footer>`
+    );
+  }
+  function clipWatchHTML(c) {
     const lines = c.lines
       .map(
         (t, i) =>
           `<p class="speechbubble ${i === c.focus ? "focus" : ""}">${i === c.focus ? `<span class="tag green">따라 말할 대사</span>` : ""}${esc(t)}</p>`,
       )
       .join("");
-    showModal(
-      modalHeader("SHORTS LAB · YOUTUBE CLIP", c.title) +
-        `<div class="modalbody"><span class="tag green">${c.topic} · 유튜브 쇼츠</span><div class="shortplayer"><iframe id="clipFrame" src="${clipEmbedURL(c)}" title="${esc(c.title)} (유튜브 영상)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="shortsource">출처: <a href="https://www.youtube.com/shorts/${encodeURIComponent(c.videoId)}" target="_blank" rel="noopener">${esc(c.channel)} · YouTube</a> · 대사 구간 ${clipTime(c.start)}~${clipTime(c.end)}</p><div class="smallrow" style="justify-content:center;margin-top:10px"><button class="secondary" data-act="replayClip" data-id="${id}">${icon("play", 16)} 대사 구간 다시 보기</button></div><div class="shortlines">${lines}</div><div class="notebox">${esc(c.note)}</div></div><footer class="modalfoot"><span class="subtle">${c.subtitle}</span><button class="primary" data-act="lesson" data-id="${c.lesson}">대사 연습하기 ${icon("arrow", 15)}</button></footer>`,
-    );
+    return `<span class="tag green">${c.topic} · 유튜브 쇼츠</span><div class="shortplayer"><iframe id="clipFrame" src="${clipEmbedURL(c)}" title="${esc(c.title)} (유튜브 영상)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="shortsource">출처: <a href="https://www.youtube.com/shorts/${encodeURIComponent(c.videoId)}" target="_blank" rel="noopener">${esc(c.channel)} · YouTube</a> · 대사 구간 ${clipTime(c.start)}~${clipTime(c.end)}</p><div class="smallrow" style="justify-content:center;margin-top:10px"><button class="secondary" data-act="replayClip" data-id="${working.clip}">${icon("play", 16)} 대사 구간 다시 보기</button></div><div class="shortlines">${lines}</div><div class="notebox">${esc(c.note)}</div>`;
+  }
+
+  // ── ②대화하기 ──
+  const pickBy = (v, i) => (Array.isArray(v) ? (v[i] ?? v[0]) : v);
+  // 턴 t에서 등장인물이 할 말. 앞 턴에서 고른 선택지에 따라 달라질 수 있다.
+  function talkLine(c, t) {
+    const turn = c.talk.turns[t];
+    const prev = t > 0 ? (working.choices[t - 1] ?? 0) : 0;
+    const say = pickBy(turn.say, prev);
+    return { say, tts: pickBy(turn.tts, prev) || say };
+  }
+  function talkSay(entry, rate) {
+    if (entry) speak(entry.tts || entry.text, rate);
+  }
+  // 말풍선 기록에 한 줄 넣는다. who: "char"(등장인물) 또는 "me"(나)
+  function talkPush(who, text, tts, kind) {
+    const entry = { who, text, tts, kind };
+    working.log.push(entry);
+    return entry;
+  }
+  function startTalk() {
+    const c = clips[working.clip];
+    cleanRecording();
+    Object.assign(working, {
+      started: true,
+      turn: 0,
+      choices: [],
+      option: null,
+      asked: false,
+      slowShown: false,
+      sub: "choose",
+      log: [],
+      results: [],
+      reviewIdx: null,
+      reviewKey: null,
+      assessment: null,
+      feedback: null,
+    });
+    const line = talkLine(c, 0);
+    const entry = talkPush("char", line.say, line.tts);
+    renderClip();
+    talkSay(entry);
+  }
+  // 등장인물이 되묻는 기준: 빠진 단어가 있거나 정확도 60 미만. 시연 때 계속 되묻지 않도록
+  // 일부러 느슨하게 둔다. 숫자는 학생에게 보여 주지 않는다.
+  function talkUnderstood(data) {
+    if (!data?.metrics) return false;
+    const words = (data.words || []).filter((w) => w.errorType !== "Insertion");
+    if (words.some((w) => w.errorType === "Omission")) return false;
+    return !(Number.isFinite(data.metrics.accuracy) && data.metrics.accuracy < 60);
+  }
+  async function talkSend() {
+    const w = working;
+    if (w?.type !== "clip" || w.sub !== "speak" || !blob) return;
+    // Azure가 꺼져 있으면 학생이 직접 판단한다. 대화는 멈추지 않는다.
+    if (!assessAvailable) {
+      w.sub = "self";
+      renderClip(true);
+      return;
+    }
+    w.sub = "judging";
+    renderClip(true);
+    const sentence = clips[w.clip].talk.turns[w.turn].options[w.option].text;
+    let data = null;
+    try {
+      const audio = await toWav(blob);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      try {
+        const r = await fetch("/api/assess", {
+          method: "POST",
+          headers: {
+            "Content-Type": "audio/wav",
+            "X-Reference-Text": encodeURIComponent(sentence),
+          },
+          body: audio,
+          signal: controller.signal,
+        });
+        const body = await r.json();
+        if (r.ok) data = body;
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (e) {
+      if (e.message === "too-short" && working === w) {
+        toast("0.3초 이상 말한 뒤 다시 녹음해 주세요.");
+        cleanRecording();
+        w.sub = "speak";
+        renderClip(true);
+        return;
+      }
+    }
+    if (working !== w) return;
+    // 분석이 실패하면(연결 끊김, 시간 초과 등) 학생이 직접 판단하는 화면으로 넘어간다.
+    if (!data) {
+      w.sub = "self";
+      renderClip(true);
+      return;
+    }
+    talkJudge(talkUnderstood(data), data);
+  }
+  function talkJudge(ok, data = null, self = false) {
+    const w = working,
+      c = clips[w.clip],
+      opt = c.talk.turns[w.turn].options[w.option];
+    const r = (w.results[w.turn] ||= { asked: false, recast: false, self: false, data: null });
+    Object.assign(r, { text: opt.text, choice: w.option });
+    if (data) r.data = data;
+    if (self) r.self = true;
+    if (!ok && !w.asked) {
+      // 첫 번째로 못 알아들었을 때: 등장인물이 되묻고, 같은 문장을 다시 녹음한다.
+      w.asked = r.asked = true;
+      talkPush("me", opt.text, null, "unclear");
+      const ask = talkPush("char", "Sorry, what?", null, "ask");
+      cleanRecording();
+      w.sub = "speak";
+      renderClip(true);
+      talkSay(ask);
+      return;
+    }
+    // 두 번째도 못 알아들으면 맞는 표현으로 되받아 말해 주고(리캐스트) 다음 턴으로 넘어간다.
+    if (!ok) {
+      r.recast = true;
+      talkPush("me", opt.text, null, "unclear");
+      talkPush("char", opt.recast, null, "recast");
+    } else talkPush("me", opt.text);
+    talkNext(ok ? "" : opt.recast);
+  }
+  function talkNext(prefix) {
+    const w = working,
+      c = clips[w.clip];
+    w.choices[w.turn] = w.option;
+    cleanRecording();
+    w.turn += 1;
+    w.option = null;
+    w.asked = false;
+    w.slowShown = false;
+    let line;
+    if (w.turn >= c.talk.turns.length) {
+      const say = pickBy(c.talk.closing, w.choices.at(-1) ?? 0);
+      line = { say, tts: say };
+      w.sub = "done";
+    } else {
+      line = talkLine(c, w.turn);
+      w.sub = "choose";
+    }
+    talkPush("char", line.say, line.tts);
+    renderClip(true);
+    // 리캐스트한 말과 다음 대사를 이어서 읽는다.
+    speak(prefix ? `${prefix} ${line.tts}` : line.tts);
+  }
+  // 등장인물의 마지막 대사 (되묻는 "Sorry, what?"은 빼고)
+  function talkLastLine() {
+    return [...(working.log || [])].reverse().find((b) => b.who === "char" && b.kind !== "ask");
+  }
+  function talkHTML(c) {
+    const w = working,
+      T = c.talk;
+    const bubbles = w.log
+      .map(
+        (b) =>
+          `<div class="speechbubble ${b.who === "me" ? "me" : ""} ${b.kind || ""}"><small>${b.who === "me" ? "나" : esc(T.who)}${b.kind === "unclear" ? " · 잘 안 들렸어요" : b.kind === "recast" ? " · 맞는 표현으로 되받아 말해요" : b.kind === "slow" ? " · 천천히" : ""}</small>${esc(b.text)}</div>`,
+      )
+      .join("");
+    const stage = `<div class="shortstage" style="background:${c.color}">${sceneSvg(w.clip)}<div class="chatlog" aria-live="polite">${bubbles}</div></div><div class="smallrow talkcontrols"><button class="secondary" data-act="talkPlay">${icon("speaker", 16)} 대사 음성 재생</button><button class="outlinebtn" data-act="talkStop">${icon("close", 15)} 재생 멈추기</button><button class="outlinebtn" data-act="talkSlow">Sorry, what?</button></div><p class="modehint" style="text-align:center;margin-top:6px">못 알아들었으면 Sorry, what?을 눌러요. ${esc(T.who)}가 천천히 다시 말해요.</p>${muteHint}`;
+    if (w.sub === "done")
+      return `${stage}<div id="talkNow" class="notebox talkpoint">${icon("check", 14)} 대화를 끝까지 마쳤어요. 되돌아보기에서 내가 말한 문장을 다시 살펴봐요.</div>`;
+    const turn = T.turns[w.turn];
+    const locked = w.asked || w.sub === "judging";
+    const options = `<div class="choices talkchoices">${turn.options.map((o, i) => `<button class="choice ${w.option === i ? "selected" : ""}" data-act="talkChoose" data-option="${i}" aria-pressed="${w.option === i}" ${locked ? "disabled" : ""}>${"ⓐⓑ"[i]} ${esc(o.text)}${o.meaning ? `<small>${esc(o.meaning)}</small>` : ""}</button>`).join("")}</div>`;
+    const point = `<div class="notebox talkpoint"><strong>${w.turn + 1}턴 발음 포인트</strong><ul>${turn.point.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+    let action = `<p class="subtle" style="text-align:center">${w.turn + 1} / ${T.turns.length}턴 · 대답을 하나 골라요.</p>`;
+    if (w.option !== null && w.sub === "speak") action = talkSpeakHTML(T, turn.options[w.option]);
+    if (w.sub === "judging")
+      action = `<p class="subtle" style="text-align:center" aria-live="polite">${esc(T.who)}가 듣고 있어요…</p>`;
+    if (w.sub === "self") action = talkSelfHTML(T);
+    return `${stage}<div id="talkNow">${point}${options}${action}</div>`;
+  }
+  function talkSpeakHTML(T, opt) {
+    return `<div class="recordzone talkrecord">${working.asked ? `<p class="talkask">${esc(T.who)}가 잘 못 알아들었어요. 같은 문장을 한 번 더, 또박또박 말해 봐요.</p>` : ""}<div class="modeltext" style="margin:0 0 6px">${esc(opt.text)}</div><button class="textbtn" data-act="speak" data-text="${esc(opt.text)}">${icon("speaker", 14)} 이 문장 들어 보기</button><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 누르고 말한 뒤, 다시 눌러 멈춰요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow" style="justify-content:center"><button class="primary" id="talkSend" data-act="talkSend" ${blob ? "" : "disabled"}>이렇게 말하기 ${icon("arrow", 14)}</button></div><button class="textbtn talknomic" data-act="talkNoMic">마이크가 안 되나요? 녹음 없이 소리 내어 말했어요</button></div>`;
+  }
+  function talkSelfHTML(T) {
+    return `<div class="recordzone talkrecord"><h4 style="margin:0">${esc(T.who)}가 알아들었을까요?</h4><p class="subtle" style="margin:6px 0 0">${blob ? "내 녹음을 다시 듣고 골라요." : "방금 말한 것을 떠올리며 골라요."}${assessAvailable ? " (지금은 자동 판정을 쓸 수 없어요.)" : ""}</p><div class="audioarea" id="audioArea"></div><div class="smallrow" style="justify-content:center"><button class="primary" data-act="talkSelf" data-ok="1">네, 알아들었을 거예요</button><button class="outlinebtn" data-act="talkSelf" data-ok="0">아니요, 잘 안 들렸을 거예요</button></div></div>`;
+  }
+
+  // ── ③되돌아보기 ──
+  // 기본으로 볼 턴: 되물음·리캐스트를 받은 첫 턴, 없으면 1턴
+  function reviewIndex(w = working) {
+    if (Number.isInteger(w.reviewIdx)) return w.reviewIdx;
+    const i = (w.results || []).findIndex((r) => r && (r.asked || r.recast));
+    return i >= 0 ? i : 0;
+  }
+  function reviewTurn(w = working) {
+    return clips[w.clip].talk.turns[reviewIndex(w)];
+  }
+  function reviewSentence(w = working) {
+    const r = (w.results || [])[reviewIndex(w)];
+    return r?.text || reviewTurn(w).options[0].text;
+  }
+  // ③에 들어오거나 볼 문장을 바꿀 때: 대화 중 받은 Azure 결과가 있으면 보여 주고,
+  // AI 피드백은 여기서 한 번만 부른다 (Gemini 무료 횟수를 아끼려고 턴마다 부르지 않는다).
+  function prepareReview() {
+    const w = working;
+    const r = (w.results || [])[reviewIndex(w)];
+    const key = `${reviewIndex(w)}|${reviewSentence(w)}|${r?.data ? 1 : 0}`;
+    if (w.reviewKey === key) return;
+    w.reviewKey = key;
+    cleanRecording();
+    w.assessment = r?.data?.metrics ? r.data : null;
+    w.feedback = w.assessment ? { state: "loading" } : null;
+    if (w.assessment) setTimeout(() => requestFeedback(w, w.assessment), 0);
+  }
+  function reviewHTML(c) {
+    const w = working,
+      T = c.talk,
+      idx = reviewIndex(w);
+    const rows = T.turns
+      .map((turn, i) => {
+        const r = (w.results || [])[i];
+        const [label, tone] = !r
+          ? ["아직 말하지 않음", "mute"]
+          : r.recast
+            ? ["되받아 말해 줌", "low"]
+            : r.asked
+              ? ["되물음 뒤 통함", "low"]
+              : r.self
+                ? ["스스로 판단 · 통함", "ok"]
+                : ["한 번에 통함", "ok"];
+        return `<div class="reviewrow ${i === idx ? "active" : ""}"><span class="tag">${i + 1}턴</span><p>${esc(r?.text || turn.options[0].text)}</p>${visChip(visStyle[tone], label)}<button class="textbtn" data-act="reviewPick" data-id="${i}" ${i === idx ? "disabled" : ""}>${i === idx ? "보는 중" : "이 문장 보기"}</button></div>`;
+      })
+      .join("");
+    const compare = T.compare
+      ? `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>억양 비교</h3><span class="tag">올라감 ↗ · 내려감 ↘</span></div>${T.compare.map((x) => `<div class="comparerow"><span class="tonearrow ${x.up ? "up" : "down"}" aria-hidden="true">${x.up ? "↗" : "↘"}</span><div><p>${esc(x.text)}</p><small>${esc(x.label)}</small></div><button class="textbtn" data-act="speak" data-text="${esc(x.up ? x.text : x.text.replace(/\?$/, "."))}">${icon("speaker", 14)} 듣기</button></div>`).join("")}${pfCaption("예/아니오 질문은 끝으로 갈수록 올라가고, 둘 중 하나를 고르는 질문은 마지막 선택지에서 내려가요.")}</section>`
+      : "";
+    const s = reviewSentence(w);
+    return `<div class="lessonheading"><span class="tag">LOOK BACK</span><h3>대화에서 내가 한 말을 다시 봐요.</h3><p>상대가 되물었던 문장을 골라 해설을 보고, 다시 녹음해 봐요.</p></div><section class="card"><div class="cardhead"><h3>내가 말한 문장</h3></div>${rows}</section>${compare}<section class="card" style="margin-top:16px"><div class="cardhead"><h3>다시 연습할 문장</h3><span class="tag">${idx + 1}턴</span></div><div class="modeltext">${esc(s)}</div><button class="soundbtn full" data-act="speak" data-text="${esc(s)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="notebox talkpoint"><strong>발음 포인트</strong><ul>${reviewTurn(
+      w,
+    )
+      .point.map((t) => `<li>${esc(t)}</li>`)
+      .join(
+        "",
+      )}</ul></div>${recordUI()}<div id="analysisArea">${w.assessment ? assessmentHTML(w.assessment) : ""}</div></section>`;
   }
   document.addEventListener("click", (e) => {
     const target = e.target.closest("[data-act]");
@@ -1592,6 +1953,77 @@
         break;
       case "clip":
         clipModal(Number(id));
+        break;
+      case "clipPhase": {
+        if (working?.type !== "clip") break;
+        const step = Number(target.dataset.step);
+        if (recording) stopRecord();
+        cleanRecording();
+        window.speechSynthesis?.cancel();
+        working.phase = step;
+        if (step === 1 && !working.started) {
+          startTalk();
+          break;
+        }
+        if (step === 2) prepareReview();
+        renderClip();
+        $(".modal")?.scrollTo(0, 0);
+        break;
+      }
+      case "talkChoose":
+        if (working?.type !== "clip" || working.asked || working.sub === "judging") break;
+        if (recording) stopRecord();
+        cleanRecording();
+        working.option = Number(target.dataset.option);
+        working.sub = "speak";
+        renderClip(true);
+        break;
+      case "talkSend":
+        talkSend();
+        break;
+      case "talkNoMic":
+        if (working?.type !== "clip" || working.sub !== "speak") break;
+        if (recording) stopRecord();
+        cleanRecording();
+        working.sub = "self";
+        renderClip(true);
+        break;
+      case "talkSelf":
+        if (working?.type !== "clip" || working.sub !== "self") break;
+        talkJudge(target.dataset.ok === "1", null, true);
+        break;
+      case "talkPlay":
+        if (working?.type === "clip") talkSay(talkLastLine());
+        break;
+      case "talkStop":
+        window.speechSynthesis?.cancel();
+        break;
+      case "talkSlow": {
+        // 학생이 되묻기: 등장인물 대사를 0.7배 속도로 천천히 다시 읽는다.
+        // 말풍선은 턴마다 한 번만 남기고, 그 뒤로는 소리만 다시 들려준다.
+        if (working?.type !== "clip") break;
+        const line = talkLastLine();
+        if (!line) break;
+        if (!working.slowShown && working.sub !== "done") {
+          working.slowShown = true;
+          talkPush("me", "Sorry, what?", null, "ask");
+          talkPush("char", line.text, line.tts, "slow");
+          renderClip(true);
+        }
+        talkSay(line, 0.7);
+        break;
+      }
+      case "talkRestart":
+        if (working?.type !== "clip") break;
+        if (recording) stopRecord();
+        window.speechSynthesis?.cancel();
+        startTalk();
+        break;
+      case "reviewPick":
+        if (working?.type !== "clip") break;
+        working.reviewIdx = Number(id);
+        prepareReview();
+        renderClip();
         break;
       case "replayClip": {
         // 주소를 다시 넣으면 플레이어가 대사 구간 처음부터 다시 시작한다.
