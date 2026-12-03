@@ -437,6 +437,39 @@
       focus: 2,
       note: "새로 온 동료에게 이따 점심을 같이 먹자고 해요. together는 둘째 음절 -GE-를 길고 분명하게, to-와 -ther는 짧고 가볍게 말해요.",
       lesson: 2,
+      talk: {
+        who: "동료",
+        turns: [
+          {
+            say: "Would you like to go to lunch later?",
+            options: [
+              { text: "Yeah, that'd be great.", recast: "That'd be great? Awesome!" },
+              { text: "Sure, I'd love to.", recast: "You'd love to? Awesome!" },
+            ],
+            point: [
+              "대답에서 마음을 전하는 단어 GREAT, LOVE에 가장 힘을 줘요.",
+              "that'd, I'd처럼 줄여 말하는 부분은 짧고 가볍게 말해요.",
+              "동료의 Would you도 '우쥬'처럼 이어서 들려요.",
+              "ⓑ 문장 끝의 to는 줄이지 않고 /tu/로 말해요. together의 to-(/tə/)와 비교해 보세요.",
+            ],
+          },
+          {
+            say: "Great. I'll meet you back here at 12:30.",
+            options: [
+              {
+                text: "Then we can walk to the cafeteria together.",
+                recast: "Walk there together? Sure!",
+              },
+              { text: "Perfect. Let's eat together!", recast: "Eat together? Sure!" },
+            ],
+            point: [
+              "together는 둘째 음절 -GE-를 길고 분명하게 말해요. to-는 '투'가 아니라 약한 /tə/예요.",
+              "cafeteria는 셋째 음절 -TE-에 강세가 있어요(caf·e·TE·ri·a).",
+            ],
+          },
+        ],
+        closing: "Sounds perfect. See you then!",
+      },
     },
     {
       title: "See you this weekend",
@@ -451,6 +484,43 @@
       focus: 1,
       note: "친구에게 토요일에 시간이 있는지 물어봐요. Yes, I am은 yes 끝의 /s/를 다음 모음 I에 붙여 '예사이엠'처럼 이어 말해요. pick it up과 같은 연결 원리예요.",
       lesson: 4,
+      talk: {
+        who: "친구",
+        turns: [
+          {
+            say: "Hey, Emma. Are you free on Saturday?",
+            options: [
+              { text: "Yes, I am.", recast: "Oh, you are? Great!" },
+              {
+                text: "Yeah, I'm off on Saturday.",
+                meaning: "I'm off = (일·학교) 쉬는 날이야",
+                recast: "Oh, you're off? Great!",
+              },
+            ],
+            point: [
+              "앞 단어 끝 자음을 다음 모음에 붙여요. Yes‿I am은 '예사이엠', I'm‿off‿on은 '아이모포온'처럼 들려요. pick‿it‿up과 같은 원리예요.",
+            ],
+          },
+          {
+            say: "Want to go to the movies?",
+            options: [
+              { text: "I'd love to. What time?", recast: "You'd love to? Great!" },
+              { text: "Sounds good! What's it about?", recast: "What's it about? Good question!" },
+            ],
+            point: [
+              "ⓐ What time?은 t를 두 번 터뜨리지 않고 한 번, 조금 길게 내요(같은 자음이 이어질 때. big game과 같은 현상).",
+              "ⓐ 문장 끝의 to는 줄이지 않고 /tu/로 말해요. together의 to-(/tə/)와 비교해 보세요.",
+              "ⓑ What's‿it‿about에서 it about의 t는 모음 사이에서 혀를 한 번 튕기는 소리(플랩)로 바뀌어 '왓츠이러바웃'처럼 들려요. 4단원 it up과 똑같은 현상이에요.",
+              "실제 영상에서 Want to는 'wanna'처럼 들려요.",
+            ],
+          },
+        ],
+        // 마지막 턴에서 고른 선택지에 따라
+        closing: [
+          "At seven. Great, see you Saturday!",
+          "It's a comedy. It starts at seven. See you Saturday!",
+        ],
+      },
     },
   ];
   const storageKey = "hy-fluency-v1";

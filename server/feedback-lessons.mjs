@@ -49,6 +49,13 @@ export const feedbackLessons = {
     focus: "stress",
     target: { word: "together", stressed: 1 },
     practiceList: ["another", "remember", "banana", "computer", "tomorrow", "important"],
+    // 점심 약속 장면
+    shorts: [
+      "Yeah, that'd be great.",
+      "Sure, I'd love to.",
+      "Then we can walk to the cafeteria together.",
+      "Perfect. Let's eat together!",
+    ],
   },
   3: {
     title: "문장의 리듬 익히기",
@@ -89,6 +96,13 @@ export const feedbackLessons = {
       "Put it on.",
       "Take it off.",
       "Hold on.",
+    ],
+    // 주말 장면
+    shorts: [
+      "Yes, I am.",
+      "Yeah, I'm off on Saturday.",
+      "I'd love to. What time?",
+      "Sounds good! What's it about?",
     ],
   },
   5: {
