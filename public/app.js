@@ -698,6 +698,16 @@
   function stepTabs() {
     return `<div class="steptabs">${["듣고 발견하기", "원리 이해하기", "녹음 · 비교", "새 문장에 적용"].map((x, i) => `<button class="steptab ${working.step === i ? "active" : ""}" data-act="step" data-step="${i}">${i + 1}. ${x}</button>`).join("")}</div>`;
   }
+  // ②원리 이해하기: 1. 먼저 들어요 → 그림(조음 그림·원리 그림) → 2. 소리를 발견해요
+  // → 3. 다시 말해요 + 따라 말하기 버튼. 듣고, 보고, 이해하고, 말하는 순서로 둔다.
+  function principleSteps(l) {
+    const titles = ["먼저 들어요", "소리를 발견해요", "다시 말해요"];
+    const row = (i) =>
+      `<div class="explainrow"><span>${i + 1}</span><div><h4>${titles[i]}</h4><p>${l.guide[i] || ""}</p></div></div>`;
+    const figure = l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : principleFigure(l.id);
+    const sayAgain = `<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}" style="margin-top:10px">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
+    return `<div class="explainrows">${row(0)}</div><div style="margin:12px 0 16px">${figure}</div><div class="explainrows">${row(1)}${row(2)}</div>${sayAgain}`;
+  }
   function lessonModal() {
     const l = practiceObject();
     let body = "";
@@ -712,7 +722,7 @@
       body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button><div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
-      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<div class="explainrows">${l.guide.map((g, i) => `<div class="explainrow"><span>${i + 1}</span><div><h4>${["먼저 들어요", "소리를 발견해요", "다시 말해요"][i]}</h4><p>${g}</p></div></div>`).join("")}</div>${l.ipa ? mouthModel(ipaData.find((x) => x.id === l.ipa)) : principleFigure(l.id)}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
+      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}${principleSteps(l)}`;
     }
     if (working.step === 2) {
       body = `<div class="lessonheading"><span class="tag">RECORD & COMPARE</span><h3>이번에는 나의 목소리로.</h3><p>아래 문장을 녹음하고, 모델 음성과 비교해보세요.</p></div><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${recordUI(l)}<div id="analysisArea">${working.assessment ? assessmentHTML(working.assessment) : ""}</div>${teacherForLesson(l.id)}`;
