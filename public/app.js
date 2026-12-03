@@ -63,8 +63,8 @@
       answer: "seat의 /iː/와 sit의 /ɪ/는 소리의 길이뿐 아니라 혀의 위치와 모음의 질도 달라요.",
       guide: [
         "모델의 sit과 seat를 번갈아 들어보세요.",
-        "/iː/는 혀의 앞부분을 높게, /ɪ/는 그보다 조금 낮고 덜 앞쪽에 두는 제공된 조음 그림을 확인해요.",
-        "입을 과하게 벌리지 말고 두 모음이 구별되도록 말해보세요.",
+        "/iː/는 혀의 앞부분을 높게, /ɪ/는 그보다 조금 낮고 덜 앞쪽에 두는 모습을 위 조음 그림에서 확인해요.",
+        "/iː/는 입술을 옆으로 펴고, /ɪ/는 입을 조금 더 열고 덜 펴서 두 모음이 구별되도록 말해보세요.",
       ],
       apply: "Please take a seat.",
       ipa: "i",
@@ -129,15 +129,15 @@
       description: "단어 사이의 작은 다리를 놓아보세요.",
       sample: "Pick it up.",
       marked:
-        '<span class="link">Pick_it_up.</span><small>단어 사이를 이어 말하는 연습 구간</small>',
+        '<span class="link">Pick⌣it⌣up.</span><small>단어 사이를 이어 말하는 연습 구간</small>',
       question: "이 대사를 연결해서 연습할 때 사용할 표시는?",
-      choices: ["pick_it_up", "pick / it / up"],
+      choices: ["pick⌣it⌣up", "pick / it / up"],
       correct: 0,
       answer:
         "pick 다음의 it, it 다음의 up을 이어 연습해요. 단어마다 불필요하게 쉬지 않고 의미를 전해보세요.",
       guide: [
         "먼저 각 단어를 알고 있는지 확인해요.",
-        "모델을 듣고 pick_it, it_up 구간을 연결해보세요.",
+        "모델을 듣고 pick⌣it, it⌣up 구간을 이어 말해보세요.",
         "너무 빨리 말하려 하지 말고 천천히 이어 말한 뒤 속도를 조절해요.",
       ],
       apply: "Can you pick it up, please?",
@@ -154,10 +154,11 @@
       description: "짧은 장면의 주인공이 되어 말해요.",
       sample: "Can I get a cup of tea?",
       marked: "Can I get a <b>CUP</b> of <b>TEA</b>?<small>자체 제작 학습 장면 · 카페 주문</small>",
-      question: "장면에서 손님이 주문한 것은 무엇일까요?",
-      choices: ["a cup of tea", "a basketball", "a new book"],
+      question: "모델 음성을 들어 보세요. 문장 끝 tea에서 목소리는 어떻게 움직이나요?",
+      choices: ["올라가요", "내려가요"],
       correct: 0,
-      answer: "차 한 잔을 주문하는 장면이에요. 상황을 이해한 뒤 짧은 구절부터 따라 해보세요.",
+      answer:
+        "예/아니오 질문이라 마지막 중요한 단어 tea에서 올라가요. 올라가는 억양이 들리면 질문으로 알아듣기 쉬워요.",
       guide: [
         "먼저 전체 장면과 대사의 뜻을 이해해요.",
         "대사를 한 구간씩 듣고 멈춘 다음 따라 말해요.",
@@ -178,11 +179,11 @@
       sample: "Could I have juice instead?",
       marked:
         "Could I have <b>JUICE</b> instead?<small>차 대신 주스를 요청하는 새로운 상황</small>",
-      question: "음료 주문을 주스로 바꿀 때 어울리는 표현은?",
-      choices: ["Could I have juice instead?", "See you next week."],
-      correct: 0,
+      question: "모델 음성에서 instead는 어디가 더 세게 들리나요?",
+      choices: ["IN-stead", "in-STEAD"],
+      correct: 1,
       answer:
-        "같은 상황에서도 필요한 단어를 바꾸어 말할 수 있어요. 이전에 연습한 발음 특징을 새 문장에도 사용해보세요.",
+        "instead는 둘째 음절 -STEAD에 강세가 있어요. 문장에서는 새로 바꾼 juice가 가장 두드러지고, instead는 그보다 약해요.",
       guide: [
         "원하는 것을 바꿔 말하는 상황을 떠올려요.",
         "배운 강세·리듬·연결 발음 중 하나를 직접 적용해요.",
@@ -535,7 +536,7 @@
   // 흰 네모가 드러난다. 파일은 그대로 두고 화면에서 흰색이 배경에 녹아들게 한다(multiply).
   function mouthModel(item) {
     const file = articulationImages[item.id];
-    return `<figure class="modelbox uploaded-articulation"><span class="tag">팀 제공 조음 자료 · /${esc(item.symbol)}/</span><img style="mix-blend-mode:multiply" src="${file.src}" alt="${esc(item.word)}의 ${esc(item.symbol)} 발음: ${esc(item.name)}의 입 모양과 혀 위치를 보여주는 사용자 제공 그림" decoding="async"><figcaption>${esc(item.word)} · /${esc(item.symbol)}/<small>팀프로젝트 자료 ${file.page}페이지</small></figcaption></figure>`;
+    return `<figure class="modelbox uploaded-articulation"><span class="tag">팀 제공 조음 자료 · /${esc(item.symbol)}/</span><img style="mix-blend-mode:multiply" src="${file.src}" alt="${esc(item.word)}의 ${esc(item.symbol)} 발음: ${esc(item.name)}의 입 모양과 혀 위치를 보여주는 사용자 제공 그림" decoding="async"><figcaption>${esc(item.word)} · /${esc(item.symbol)}/</figcaption></figure>`;
   }
   function ipaPage() {
     const options = ipaData.filter(
@@ -640,6 +641,9 @@
   }
   // ②원리 이해하기에서 "1. 먼저 들어요" 위에 두는 듣기 버튼.
   // 1단원은 sit과 seat를 번갈아 듣도록 두 버튼을 나란히 둔다.
+  // 듣기 버튼 아래 안내. 아이폰은 무음 모드면 브라우저 음성(TTS)이 들리지 않는다.
+  const muteHint =
+    '<p class="subtle" style="margin:6px 0 0;text-align:center;font-size:12px">소리가 안 들리면 무음 모드를 꺼 주세요.</p>';
   function listenButtons(l) {
     const words = l.id === 1 ? l.choices : null;
     if (words)
@@ -719,18 +723,18 @@
     if (working.type === "ipa") {
       showModal(
         modalHeader("PRONUNCIATION PRACTICE", l.title) +
-          `<div class="modalbody"><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${recordUI(l)}<div id="analysisArea"></div></div><footer class="modalfoot"><p class="subtle">목소리는 이 화면에서만 보관돼요.</p><button class="primary" data-act="close">연습 마치기</button></footer>`,
+          `<div class="modalbody"><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}${recordUI(l)}<div id="analysisArea"></div></div><footer class="modalfoot"><p class="subtle">목소리는 이 화면에서만 보관돼요.</p><button class="primary" data-act="close">연습 마치기</button></footer>`,
       );
       return;
     }
     if (working.step === 0) {
-      body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button><div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
+      body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : l.id === 5 || l.id === 6 ? `<div class="modeltext">${esc(l.sample)}<small>표시 없이 먼저 들어 보세요. 어떻게 들리는지 귀 기울여요.</small></div>` : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
-      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}${principleSteps(l)}`;
+      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<p class="subtle" style="margin:-12px 0 16px;text-align:center;font-size:12px">소리가 안 들리면 무음 모드를 꺼 주세요.</p>${principleSteps(l)}`;
     }
     if (working.step === 2) {
-      body = `<div class="lessonheading"><span class="tag">RECORD & COMPARE</span><h3>이번에는 나의 목소리로.</h3><p>아래 문장을 녹음하고, 모델 음성과 비교해보세요.</p></div><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${recordUI(l)}<div id="analysisArea">${working.assessment ? assessmentHTML(working.assessment) : ""}</div>${teacherForLesson(l.id)}`;
+      body = `<div class="lessonheading"><span class="tag">RECORD & COMPARE</span><h3>이번에는 나의 목소리로.</h3><p>아래 단어나 문장을 녹음하고, 모델 음성과 비교해보세요.</p></div><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}${recordUI(l)}<div id="analysisArea">${working.assessment ? assessmentHTML(working.assessment) : ""}</div>${teacherForLesson(l.id)}`;
     }
     if (working.step === 3) {
       const sentence = personalSentence(l);
@@ -1405,7 +1409,7 @@
   function about() {
     showModal(
       modalHeader("WELCOME TO HY-FLUENCY", "하이리온과 함께 시작해요") +
-        `<div class="modalbody"><p class="subtle">영어음성학연구 팀프로젝트의 체험용 웹앱이에요. 커리큘럼, IPA 복습, 녹음·재생, 학습 기록과 포인트를 직접 사용할 수 있어요.</p><div class="explainrows"><div class="explainrow"><span>1</span><div><h4>실제로 사용할 수 있어요</h4><p>모델 음성 재생, 듣기·이해 퀴즈, 마이크 녹음과 재생, 학습 완료·출석·포인트, 기기 내 교사 노트.</p></div></div><div class="explainrow"><span>2</span><div><h4>시연용으로 준비했어요</h4><p>팀 제공 발음별 조음 그림, 자체 제작 학습 장면, 샘플 리그. 다른 참가자와 실제로 연결된 리그는 아니에요.</p></div></div><div class="explainrow"><span>3</span><div><h4>자동 평가와 맞춤 생성</h4><p>${assessAvailable ? "Azure Speech 자동 평가가 연결되어 있어요." : "Azure Speech 자동 평가는 아직 연결 전이에요."} 실시간 생성형 AI 문항 기능은 포함하지 않았고, 관심 주제에 맞춘 미리 작성된 예문으로 연습해요.</p></div></div></div><p class="subtle">녹음은 자동으로 서버에 저장하지 않아요. 학습 기록과 교사 노트는 이 브라우저에 저장돼요.</p></div>`,
+        `<div class="modalbody"><p class="subtle">영어음성학연구 팀프로젝트의 체험용 웹앱이에요. 커리큘럼, IPA 복습, 녹음·재생, 학습 기록과 포인트를 직접 사용할 수 있어요.</p><div class="explainrows"><div class="explainrow"><span>1</span><div><h4>실제로 사용할 수 있어요</h4><p>모델 음성 재생, 듣기·이해 퀴즈, 마이크 녹음과 재생, 학습 완료·출석·포인트, 기기 내 교사 노트.</p></div></div><div class="explainrow"><span>2</span><div><h4>시연용으로 준비했어요</h4><p>팀 제공 발음별 조음 그림, 자체 제작 학습 장면, 샘플 리그. 다른 참가자와 실제로 연결된 리그는 아니에요.</p></div></div><div class="explainrow"><span>3</span><div><h4>자동 분석과 AI 피드백</h4><p>${assessAvailable ? "녹음을 Azure Speech로 자동 분석해 소리·끊김·리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 아직 연결 전이에요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 바탕으로 고칠 곳과 연습 방법을 알려 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 아직 연결 전이에요."} 연습 예문과 퀴즈는 미리 작성한 것이에요.</p></div></div></div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내 점수를 받아요. 학습 기록과 교사 노트는 이 브라우저에 저장돼요.</p></div>`,
       true,
     );
   }
