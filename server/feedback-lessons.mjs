@@ -19,6 +19,13 @@
 // shorts: 쇼츠 ②대화하기에서 학생이 말하는 문장 (public/app.js의 clips[].talk.turns[].line과 같게).
 //   ③되돌아보기의 AI 피드백은 이 목록에 있는 문장만 "연습 문장"으로 받는다.
 //   브라우저가 아무 문장이나 보내 프롬프트에 끼워 넣지 못하게 하려는 것이다.
+//
+// bank: AI 맞춤 문항 은행 (12/3). 생성형 AI가 만든 후보 67개를 수업 PPT 기준으로 검수해
+//   통과한 55개만 넣었다 (프로젝트 문서 "AI-문항은행-후보와-검수"). tags는 약점 태그다.
+//   코드가 Azure 결과로 태그를 정하고, 그 태그 문항 가운데 Gemini가 번호로 2개를 고른다.
+//   Gemini가 실패하면 practiceList에서 지금처럼 무작위로 고른다.
+//   6단원은 은행이 없고 1~5단원 은행에서 가장 약한 태그의 문항을 가져온다.
+// defaultTag: 문제가 보이지 않을 때(잘했을 때 포함) 쓸 태그.
 
 export const feedbackLessons = {
   1: {
@@ -35,6 +42,12 @@ export const feedbackLessons = {
     focus: "phoneme",
     target: { word: "seat", phoneme: "iː", contrast: "ɪ" },
     practiceList: ["feel, fill", "leave, live", "beat, bit", "heat, hit", "sheep, ship", "eat, it"],
+    defaultTag: "iː",
+    bank: [
+      ...["reach, rich", "green, grin", "deep, dip", "cheap, chip", "peel, pill", "least, list"],
+      ...["seen, sin", "I need to sleep.", "We eat green beans.", "Can you see the sea?"],
+      "Keep the key.",
+    ].map((text) => ({ text, tags: ["iː"] })),
   },
   2: {
     title: "단어의 강세 찾기",
@@ -49,6 +62,21 @@ export const feedbackLessons = {
     focus: "stress",
     target: { word: "together", stressed: 1 },
     practiceList: ["another", "remember", "banana", "computer", "tomorrow", "important"],
+    defaultTag: "stress",
+    bank: [
+      ...["potato", "delicious", "begin", "hotel", "guitar", "Japan", "between", "around"],
+      ...["enjoy", "vanilla", "eleven", "museum", "dessert"],
+    ]
+      .map((text) => ({ text, tags: ["stress"] }))
+      .concat(
+        [
+          "Let's go together.",
+          "See you tomorrow.",
+          "I like bananas.",
+          "I forgot.",
+          "Today is Friday.",
+        ].map((text) => ({ text, tags: ["reduction"] })),
+      ),
     // 점심 약속 장면
     shorts: ["Sure, I'd love to.", "Then we can walk to the cafeteria together."],
   },
@@ -70,6 +98,17 @@ export const feedbackLessons = {
       "I'd like a bowl of soup, please.",
       "I'd like a bottle of water, please.",
     ],
+    defaultTag: "weak-form",
+    bank: [
+      "A cup of tea and a piece of cake.",
+      "Can I have a slice of pizza?",
+      "I'd like a box of cookies, please.",
+      "Two cups of coffee, please.",
+      "What do you want for lunch?",
+      "I want to go to the park.",
+      "I'm going to the store.",
+      "A lot of people are here.",
+    ].map((text) => ({ text, tags: ["weak-form"] })),
   },
   4: {
     title: "단어를 연결해서 말하기",
@@ -92,6 +131,21 @@ export const feedbackLessons = {
       "Take it off.",
       "Hold on.",
     ],
+    defaultTag: "gap",
+    bank: [
+      { text: "Come on in.", tags: ["gap"] },
+      { text: "Clean it up.", tags: ["gap", "flap"] },
+      { text: "Fill it in.", tags: ["gap"] },
+      { text: "Give it a try.", tags: ["gap", "flap"] },
+      { text: "Wake up early.", tags: ["gap"] },
+      { text: "Get up early.", tags: ["gap", "flap"] },
+      { text: "Not at all.", tags: ["flap"] },
+      { text: "Get it out.", tags: ["flap"] },
+      { text: "What about it?", tags: ["flap"] },
+      { text: "Put it away.", tags: ["flap"] },
+      { text: "Let it go.", tags: ["flap"] },
+    ],
+    flapPair: ["it", "up"], // 모음 사이 t가 있는 곳 (it‿up)
     // 주말 장면
     shorts: ["Yes, I am.", "Sounds good! What's it about?"],
   },
@@ -113,6 +167,21 @@ export const feedbackLessons = {
       "Can I get a glass of water?",
       "Could I have a slice of cake?",
     ],
+    defaultTag: "rise",
+    // 모두 예/아니오 질문이라 rise. 의미 단위가 둘로 나뉘는 문장은 chunk도 단다.
+    bank: [
+      { text: "Is this seat taken?", tags: ["rise"] },
+      { text: "Can I pay by card?", tags: ["rise", "chunk"] },
+      { text: "Do you have Wi-Fi here?", tags: ["rise", "chunk"] },
+      { text: "Can I get it to go?", tags: ["rise"] },
+      { text: "Is there a table for two?", tags: ["rise", "chunk"] },
+      { text: "Do you take credit cards?", tags: ["rise", "chunk"] },
+      { text: "Are you open on Sunday?", tags: ["rise", "chunk"] },
+    ],
+    units: [
+      ["do", "you", "have"],
+      ["coconut", "milk"],
+    ], // 의미 단위: Do you have / coconut milk?
     // 카페 장면
     shorts: ["Do you have coconut milk?", "I'll do oat milk.", "Iced, please."],
   },
@@ -133,6 +202,8 @@ export const feedbackLessons = {
       "Could I have water instead?",
       "Can I get a salad instead?",
     ],
+    defaultTag: "gap",
+    target: { word: "instead", stressed: 1 },
   },
 };
 
@@ -159,4 +230,20 @@ export function pickPractice(lessonId, random = Math.random) {
   while (list.length && picked.length < 2)
     picked.push(list.splice(Math.floor(random() * list.length), 1)[0]);
   return picked;
+}
+
+// 약점 태그 → 은행 문항. 6단원은 1~5단원 은행 전체에서 찾는다.
+export function bankFor(lessonId, tag) {
+  const ids = lessonId === 6 ? [1, 2, 3, 4, 5] : [lessonId];
+  return ids.flatMap((id) => feedbackLessons[id]?.bank || []).filter((x) => x.tags.includes(tag));
+}
+
+// Gemini에게 보낼 후보: 그 태그의 문항을 섞어서 최대 8개.
+export function shortlist(lessonId, tag, random = Math.random) {
+  const list = bankFor(lessonId, tag).map((x) => x.text);
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list.slice(0, 8);
 }
