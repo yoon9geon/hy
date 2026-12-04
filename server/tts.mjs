@@ -1,24 +1,29 @@
-// 모델 음성(TTS)을 Azure 신경망 음성으로 만들어 MP3로 돌려준다.
-// 1단계(목소리 고르기): 후보 목소리 4개 × 시험 문장 3개만 허용한다.
+// 모델 음성(TTS)을 Azure 신경망 음성으로 만들어 MP3로 돌려준다 (계획표 22번).
 // 키는 발음 평가와 같은 AZURE_SPEECH_KEY, AZURE_SPEECH_REGION(Netlify 환경 변수)을 쓴다.
+// 브라우저는 목소리 이름 대신 역할(voice)과 속도 단계(speed)만 보낸다.
+// 사이트에 있는 문장(server/tts-texts.mjs)만 소리로 만들고, 그 밖의 글은 거절한다.
+import list from "./tts-texts.mjs";
+import { splitSentences } from "./tts-text.mjs";
 
-// 무료(F0) 범위의 일반 Neural 음성 (HD 아님)
-export const VOICE_CANDIDATES = {
-  ava: { name: "en-US-AvaNeural", label: "Ava", gender: "여성" },
-  emma: { name: "en-US-EmmaNeural", label: "Emma", gender: "여성" },
-  andrew: { name: "en-US-AndrewNeural", label: "Andrew", gender: "남성" },
-  brian: { name: "en-US-BrianNeural", label: "Brian", gender: "남성" },
+// 무료(F0) 범위의 일반 Neural 음성 (HD 아님). 12/4 목소리 고르기에서 기본은 Ava로 정함.
+// 쇼츠 등장인물은 기본 목소리와 구분되게 배정했다.
+export const VOICES = {
+  default: "en-US-AvaNeural", // 기본 (단원 예문, 발음 사전, AI 피드백 연습 문장 등)
+  barista: "en-US-AndrewNeural", // 쇼츠 카페: 바리스타 (남성)
+  coworker: "en-US-EmmaNeural", // 쇼츠 점심: 동료, Rachel's English 영상 (여성)
+  friend: "en-US-BrianNeural", // 쇼츠 주말: 친구 (남성)
 };
 
-// 목소리 고르기 화면에서 들려줄 문장
-export const TRIAL_SENTENCES = [
-  "Do you have coconut milk?",
-  "Could I have juice instead?",
-  "Together.",
-];
+// 학습용으로 조금 느리게. slow는 쇼츠의 Sorry, what? 버튼 (기기 TTS의 0.88, 0.7과 비슷하게)
+export const SPEEDS = { normal: "-10%", slow: "-30%" };
 
-// 학습용 기본 속도 (기기 TTS의 0.88과 비슷하게 조금 느리게)
-const RATES = { normal: "-10%" };
+const allowed = new Set(list.sentences);
+
+export function isAllowedText(text) {
+  if (typeof text !== "string" || !text.trim() || text.length > 300) return false;
+  const parts = splitSentences(text);
+  return parts.length > 0 && parts.every((p) => allowed.has(p));
+}
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -33,7 +38,8 @@ const escapeXml = (s) =>
     (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c],
   );
 
-export function buildSsml(text, voiceName, rate = RATES.normal) {
+// SSML: 음성에게 목소리와 속도를 알려 주는 형식
+export function buildSsml(text, voiceName, rate = SPEEDS.normal) {
   return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${voiceName}"><prosody rate="${rate}">${escapeXml(text)}</prosody></voice></speak>`;
 }
 
@@ -60,9 +66,10 @@ export async function handleTts(request, env = {}, fetchImpl = fetch) {
 
   const url = new URL(request.url);
   const text = url.searchParams.get("text") || "";
-  const voice = VOICE_CANDIDATES[url.searchParams.get("voice") || ""];
-  if (!voice) return json({ message: "목소리를 확인해주세요." }, 400);
-  if (!TRIAL_SENTENCES.includes(text)) return json({ message: "허용되지 않은 문장이에요." }, 400);
+  const voice = VOICES[url.searchParams.get("voice") || "default"];
+  const rate = SPEEDS[url.searchParams.get("speed") || "normal"];
+  if (!voice || !rate) return json({ message: "목소리나 속도를 확인해주세요." }, 400);
+  if (!isAllowedText(text)) return json({ message: "사이트에 없는 문장이에요." }, 400);
 
   let res;
   try {
@@ -74,7 +81,7 @@ export async function handleTts(request, env = {}, fetchImpl = fetch) {
         "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
         "User-Agent": "hy-fluency",
       },
-      body: buildSsml(text, voice.name),
+      body: buildSsml(text, voice, rate),
       signal: AbortSignal.timeout(8000),
     });
   } catch {
@@ -82,12 +89,17 @@ export async function handleTts(request, env = {}, fetchImpl = fetch) {
   }
   if (!res.ok) return json({ message: "음성을 만들지 못했어요.", status: res.status }, 502);
   const audio = await res.arrayBuffer();
+  if (!audio.byteLength) return json({ message: "음성을 만들지 못했어요." }, 502);
   return new Response(audio, {
     status: 200,
     headers: {
       "Content-Type": "audio/mpeg",
-      // 1단계는 시험용이라 짧게 보관
-      "Cache-Control": "public, max-age=3600",
+      // 브라우저는 7일 보관
+      "Cache-Control": "public, max-age=604800",
+      // Netlify CDN은 1년 보관 (목소리를 바꾸면 app.js의 TTS_VERSION을 올려 주소를 바꾼다)
+      "Netlify-CDN-Cache-Control": "public, durable, max-age=31536000",
+      // CDN이 주소 뒤 ?text=... 를 무시하지 않고 문장마다 따로 저장하게 한다
+      "Netlify-Vary": "query=text|voice|speed|v",
     },
   });
 }

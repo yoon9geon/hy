@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "npx --yes serve@14.2.4 public -l 8000",
-    "check": "node --check public/app.js && node --check server/assessment.mjs && node --check netlify/functions/config.mjs && node --check netlify/functions/assess.mjs && node --check netlify/functions/feedback.mjs && node --check netlify/functions/tts.mjs && node --check server/tts.mjs && node --test server/assessment.test.mjs server/feedback.test.mjs server/tts.test.mjs",
-    "format": "npx --yes prettier@3.3.3 --write public/app.js public/app.css server netlify"
+    "check": "node scripts/tts-texts.mjs --check && node --check public/app.js && node --check server/assessment.mjs && node --check netlify/functions/config.mjs && node --check netlify/functions/assess.mjs && node --check netlify/functions/feedback.mjs && node --check netlify/functions/tts.mjs && node --check server/tts.mjs && node --check scripts/tts-texts.mjs && node --test server/assessment.test.mjs server/feedback.test.mjs server/tts.test.mjs",
+    "format": "node scripts/tts-texts.mjs && npx --yes prettier@3.3.3 --write public/app.js public/app.css server netlify scripts"
   }
 }

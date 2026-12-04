@@ -95,7 +95,11 @@ export async function handleApi(request, env = {}) {
     (env.AZURE_SPEECH_REGION || env.AZURE_SPEECH_ENDPOINT)
   );
   if (path === "/api/config")
-    return json({ assessmentEnabled: enabled, feedbackEnabled: !!env.GEMINI_API_KEY });
+    return json({
+      assessmentEnabled: enabled,
+      feedbackEnabled: !!env.GEMINI_API_KEY,
+      ttsEnabled: !!(env.AZURE_SPEECH_KEY && /^[a-z0-9-]+$/.test(env.AZURE_SPEECH_REGION || "")),
+    });
   if (path !== "/api/assess") return json({ message: "찾을 수 없는 요청입니다." }, 404);
   if (request.method !== "POST") return json({ message: "POST 요청이 필요합니다." }, 405);
   const origin = request.headers.get("origin");
