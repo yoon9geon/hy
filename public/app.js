@@ -366,6 +366,7 @@
       // recast: 두 번 다 못 알아들었을 때 등장인물이 맞는 표현으로 되받아 말하는 말.
       talk: {
         who: "바리스타",
+        voice: "barista", // 모델 음성: Andrew (server/tts.mjs의 VOICES)
         turns: [
           {
             say: "Hi! What can I get started for you?",
@@ -428,6 +429,7 @@
       lesson: 2,
       talk: {
         who: "동료",
+        voice: "coworker", // 모델 음성: Emma
         turns: [
           {
             say: "Would you like to go to lunch later?",
@@ -470,6 +472,7 @@
       lesson: 4,
       talk: {
         who: "친구",
+        voice: "friend", // 모델 음성: Brian
         turns: [
           {
             say: "Hey, Emma. Are you free on Saturday?",
@@ -540,6 +543,7 @@
     feedbackAvailable = false,
     toastTimer = null,
     speaking = false,
+    ttsAvailable = false,
     lastFocus = null;
   const today = () => new Date().toLocaleDateString("en-CA");
   const nav = [
@@ -799,7 +803,7 @@
   }
   function closeModal() {
     cleanRecording();
-    window.speechSynthesis?.cancel();
+    stopSpeech();
     working = null;
     $("#overlay").innerHTML = "";
     document.body.style.overflow = "";
@@ -816,7 +820,47 @@
       return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-8px 0 20px">${words.map((w) => `<button class="soundbtn full" data-act="speak" data-text="${esc(w)}">${icon("speaker", 18)} ${esc(w)} 듣기</button>`).join("")}</div>`;
     return `<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}" style="margin:-8px 0 20px">${icon("speaker", 18)} 모델 음성 듣기</button>`;
   }
-  function speak(text, rate = 0.88) {
+  // ── 모델 음성 ──
+  // Azure 신경망 음성(/api/tts, 기본 Ava)으로 재생하고, 실패하거나 3초 안에 소리가 시작되지 않으면
+  // 기기 음성(speechSynthesis)으로 자동으로 바꿔 읽는다. 로컬처럼 키가 없으면 바로 기기 음성을 쓴다.
+  // voice: "default" 또는 쇼츠 등장인물 역할(clips[].talk.voice). 목소리 이름은 서버가 정한다.
+  // 목소리나 속도를 바꾸면 TTS_VERSION을 올린다 (저장해 둔 옛 소리를 쓰지 않게).
+  const TTS_VERSION = 1;
+  const ttsAudio = new Audio();
+  ttsAudio.preload = "none";
+  const ttsCache = new Map(); // 주소 → 받아 둔 소리 (같은 문장을 다시 누르면 바로 재생)
+  let ttsTry = 0,
+    ttsTimer = null,
+    ttsAbort = null,
+    audioReady = false,
+    deviceVoiceReady = false;
+  function stopSpeech() {
+    ttsTry++;
+    clearTimeout(ttsTimer);
+    ttsAbort?.abort();
+    ttsAudio.onplaying = ttsAudio.onerror = null;
+    ttsAudio.pause();
+    window.speechSynthesis?.cancel();
+  }
+  // 아이폰은 누른 순간에 시작한 소리만 허락한다. 첫 터치 때 같은 <audio>로 소리 없는 짧은 소리를
+  // 재생해 두면, 그 뒤 Azure 음성을 받아 온 다음이나 쇼츠 등장인물이 자동으로 말할 때도 재생된다.
+  function wakeAudio() {
+    if (audioReady) return;
+    audioReady = true;
+    ttsAudio.src =
+      "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+    ttsAudio.play().catch(() => (audioReady = false));
+  }
+  // 아이폰은 버튼을 누른 순간에 시작한 소리만 허락한다. Azure를 기다리다 3초 뒤 기기 음성으로 바꿀 때
+  // 막히지 않도록, 누른 순간에 기기 음성을 소리 없이 한 번 깨워 둔다.
+  function wakeDeviceVoice() {
+    if (deviceVoiceReady || !("speechSynthesis" in window)) return;
+    deviceVoiceReady = true;
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  }
+  function deviceSpeak(text, rate) {
     if (!("speechSynthesis" in window)) {
       toast("이 브라우저는 모델 음성 재생을 지원하지 않아요. 대사를 보며 연습할 수 있어요.");
       return;
@@ -834,11 +878,65 @@
     if (voice) u.voice = voice;
     u.onerror = () => toast("음성 재생이 제한되어 있어요. 기기의 음성 설정을 확인해주세요.");
     speechSynthesis.speak(u);
+  }
+  function speak(text, rate = 0.88, voice = "default") {
+    stopSpeech();
     if (!state.listenDays.includes(today())) {
       state.listenDays.push(today());
       save();
     }
     speaking = true;
+    if (!ttsAvailable) {
+      deviceSpeak(text, rate);
+      return;
+    }
+    wakeDeviceVoice();
+    wakeAudio();
+    const attempt = ++ttsTry;
+    const ctrl = new AbortController();
+    ttsAbort = ctrl;
+    const fallback = () => {
+      if (attempt !== ttsTry) return; // 그 사이 다른 소리를 눌렀거나 멈췄으면 무시
+      ttsTry++;
+      clearTimeout(ttsTimer);
+      ctrl.abort();
+      ttsAudio.onplaying = ttsAudio.onerror = null;
+      ttsAudio.pause();
+      deviceSpeak(text, rate);
+    };
+    ttsTimer = setTimeout(fallback, 3000);
+    const speed = rate <= 0.75 ? "slow" : "normal";
+    const url = `/api/tts?v=${TTS_VERSION}&voice=${encodeURIComponent(voice)}&speed=${speed}&text=${encodeURIComponent(text)}`;
+    // 아이폰 Safari는 <audio>에 서버 주소를 바로 넣으면 조각(Range) 요청을 보내는데, 서버 함수는
+    // 조각으로 답하지 않는다. 그래서 소리를 통째로 받아 브라우저 안의 주소(blob)로 재생한다.
+    const got = ttsCache.has(url)
+      ? Promise.resolve(ttsCache.get(url))
+      : fetch(url, { signal: ctrl.signal })
+          .then((r) => {
+            if (!r.ok || !(r.headers.get("content-type") || "").startsWith("audio/")) throw 0;
+            return r.blob();
+          })
+          .then((b) => {
+            const local = URL.createObjectURL(b);
+            ttsCache.set(url, local);
+            if (ttsCache.size > 60) {
+              const [oldKey, oldURL] = ttsCache.entries().next().value;
+              URL.revokeObjectURL(oldURL);
+              ttsCache.delete(oldKey);
+            }
+            return local;
+          });
+    got
+      .then((local) => {
+        if (attempt !== ttsTry) return;
+        ttsAudio.onplaying = () => {
+          if (attempt === ttsTry) clearTimeout(ttsTimer);
+        };
+        ttsAudio.onerror = fallback;
+        ttsAudio.src = local;
+        return ttsAudio.play();
+      })
+      .catch(fallback);
   }
   function openLesson(id) {
     cleanRecording();
@@ -1792,8 +1890,10 @@
     const turn = c.talk.turns[t];
     return { say: turn.say, tts: turn.tts || turn.say };
   }
+  // 쇼츠 등장인물의 목소리 역할
+  const talkVoice = () => clips[working?.clip]?.talk?.voice || "default";
   function talkSay(entry, rate) {
-    if (entry) speak(entry.tts || entry.text, rate);
+    if (entry) speak(entry.tts || entry.text, rate, entry.who === "char" ? talkVoice() : "default");
   }
   // 말풍선 기록에 한 줄 넣는다. who: "char"(등장인물) 또는 "me"(나)
   function talkPush(who, text, tts, kind) {
@@ -1925,7 +2025,7 @@
     talkPush("char", line.say, line.tts);
     renderClip(true);
     // 리캐스트한 말과 다음 대사를 이어서 읽는다.
-    speak(prefix ? `${prefix} ${line.tts}` : line.tts);
+    speak(prefix ? `${prefix} ${line.tts}` : line.tts, undefined, talkVoice());
   }
   // 등장인물의 마지막 대사 (되묻는 "Sorry, what?"은 빼고)
   function talkLastLine() {
@@ -2029,7 +2129,7 @@
         go(target.dataset.to);
         break;
       case "lesson":
-        window.speechSynthesis?.cancel();
+        stopSpeech();
         // 부드러운 잠금: 잠긴 카드는 막지 않고 확인 창을 띄운다.
         if (target.dataset.locked === "true") softLockConfirm(id);
         else openLesson(id);
@@ -2152,7 +2252,7 @@
         const step = Number(target.dataset.step);
         if (recording) stopRecord();
         cleanRecording();
-        window.speechSynthesis?.cancel();
+        stopSpeech();
         working.phase = step;
         if (step === 1 && !working.started) {
           startTalk();
@@ -2181,7 +2281,7 @@
         if (working?.type === "clip") talkSay(talkLastLine());
         break;
       case "talkStop":
-        window.speechSynthesis?.cancel();
+        stopSpeech();
         break;
       case "talkSlow": {
         // 학생이 되묻기: 등장인물 대사를 0.7배 속도로 천천히 다시 읽는다.
@@ -2201,7 +2301,7 @@
       case "talkRestart":
         if (working?.type !== "clip") break;
         if (recording) stopRecord();
-        window.speechSynthesis?.cancel();
+        stopSpeech();
         startTalk();
         break;
       case "reviewPick":
@@ -2334,7 +2434,7 @@
   });
   window.addEventListener("pagehide", () => {
     cleanRecording();
-    window.speechSynthesis?.cancel();
+    stopSpeech();
   });
   render();
   fetch("/api/config")
@@ -2342,6 +2442,7 @@
     .then((c) => {
       assessAvailable = !!c.assessmentEnabled;
       feedbackAvailable = !!c.feedbackEnabled;
+      ttsAvailable = !!c.ttsEnabled;
     })
     .catch(() => {});
 })();

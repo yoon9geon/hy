@@ -1,0 +1,105 @@
+// 모델 음성(TTS)을 Azure 신경망 음성으로 만들어 MP3로 돌려준다 (계획표 22번).
+// 키는 발음 평가와 같은 AZURE_SPEECH_KEY, AZURE_SPEECH_REGION(Netlify 환경 변수)을 쓴다.
+// 브라우저는 목소리 이름 대신 역할(voice)과 속도 단계(speed)만 보낸다.
+// 사이트에 있는 문장(server/tts-texts.mjs)만 소리로 만들고, 그 밖의 글은 거절한다.
+import list from "./tts-texts.mjs";
+import { splitSentences } from "./tts-text.mjs";
+
+// 무료(F0) 범위의 일반 Neural 음성 (HD 아님). 12/4 목소리 고르기에서 기본은 Ava로 정함.
+// 쇼츠 등장인물은 기본 목소리와 구분되게 배정했다.
+export const VOICES = {
+  default: "en-US-AvaNeural", // 기본 (단원 예문, 발음 사전, AI 피드백 연습 문장 등)
+  barista: "en-US-AndrewNeural", // 쇼츠 카페: 바리스타 (남성)
+  coworker: "en-US-EmmaNeural", // 쇼츠 점심: 동료, Rachel's English 영상 (여성)
+  friend: "en-US-BrianNeural", // 쇼츠 주말: 친구 (남성)
+};
+
+// 학습용으로 조금 느리게. slow는 쇼츠의 Sorry, what? 버튼 (기기 TTS의 0.88, 0.7과 비슷하게)
+export const SPEEDS = { normal: "-10%", slow: "-30%" };
+
+const allowed = new Set(list.sentences);
+
+export function isAllowedText(text) {
+  if (typeof text !== "string" || !text.trim() || text.length > 300) return false;
+  const parts = splitSentences(text);
+  return parts.length > 0 && parts.every((p) => allowed.has(p));
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+const escapeXml = (s) =>
+  s.replace(
+    /[<>&'"]/g,
+    (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c],
+  );
+
+// SSML: 음성에게 목소리와 속도를 알려 주는 형식
+export function buildSsml(text, voiceName, rate = SPEEDS.normal) {
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${voiceName}"><prosody rate="${rate}">${escapeXml(text)}</prosody></voice></speak>`;
+}
+
+// 같은 사이트에서 온 요청인지 확인한다.
+// <audio>가 보내는 GET에는 Origin이 없으므로 Sec-Fetch-Site를 먼저 보고, 없으면 Referer를 본다.
+export function sameSite(request) {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "same-origin";
+  const referer = request.headers.get("referer");
+  if (!referer) return false;
+  try {
+    return new URL(referer).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
+export async function handleTts(request, env = {}, fetchImpl = fetch) {
+  if (request.method !== "GET") return json({ message: "GET 요청이 필요합니다." }, 405);
+  if (!sameSite(request)) return json({ message: "허용되지 않은 요청입니다." }, 403);
+  const region = env.AZURE_SPEECH_REGION || "";
+  if (!env.AZURE_SPEECH_KEY || !/^[a-z0-9-]+$/.test(region))
+    return json({ message: "음성 연결 전이에요." }, 503);
+
+  const url = new URL(request.url);
+  const text = url.searchParams.get("text") || "";
+  const voice = VOICES[url.searchParams.get("voice") || "default"];
+  const rate = SPEEDS[url.searchParams.get("speed") || "normal"];
+  if (!voice || !rate) return json({ message: "목소리나 속도를 확인해주세요." }, 400);
+  if (!isAllowedText(text)) return json({ message: "사이트에 없는 문장이에요." }, 400);
+
+  let res;
+  try {
+    res = await fetchImpl(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: "POST",
+      headers: {
+        "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+        "User-Agent": "hy-fluency",
+      },
+      body: buildSsml(text, voice, rate),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    return json({ message: "음성 서비스에 연결하지 못했어요." }, 502);
+  }
+  if (!res.ok) return json({ message: "음성을 만들지 못했어요.", status: res.status }, 502);
+  const audio = await res.arrayBuffer();
+  if (!audio.byteLength) return json({ message: "음성을 만들지 못했어요." }, 502);
+  return new Response(audio, {
+    status: 200,
+    headers: {
+      "Content-Type": "audio/mpeg",
+      // 브라우저는 7일 보관
+      "Cache-Control": "public, max-age=604800",
+      // Netlify CDN은 1년 보관 (목소리를 바꾸면 app.js의 TTS_VERSION을 올려 주소를 바꾼다)
+      "Netlify-CDN-Cache-Control": "public, durable, max-age=31536000",
+      // CDN이 주소 뒤 ?text=... 를 무시하지 않고 문장마다 따로 저장하게 한다
+      "Netlify-Vary": "query=text|voice|speed|v",
+    },
+  });
+}
