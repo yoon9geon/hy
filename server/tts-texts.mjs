@@ -33,6 +33,7 @@ export default {
     "card checkbanner",
     "card ipapanel",
     "card league board",
+    "card paper card",
     "cat",
     "cheap chip",
     "check it out",
