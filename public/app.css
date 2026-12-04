@@ -1366,6 +1366,14 @@ body:has(.modalback) #toast {
 .modalbody:has(#analysisArea > section.card) .feedbacksample {
   display: none;
 }
+/* AI 피드백 카드: [이 결과로 교사 노트 쓰기] */
+.ai-note-btn {
+  margin-top: 12px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 /* 단원 ③ 아래: 교사 노트로 가는 버튼 */
 .notebox-go {
   margin-top: 10px;

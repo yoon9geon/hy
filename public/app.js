@@ -1043,7 +1043,9 @@
       ? "Could we play together after school?"
       : topic === "음식"
         ? "Could I have water instead?"
-        : "Can we meet on Saturday instead?";
+        : topic === "여행"
+          ? "Could we take the train instead?"
+          : "Can we meet on Saturday instead?";
   }
   function recordUI() {
     return `<div class="recordzone"><span class="tag">${assessAvailable ? "자동 분석 연결됨" : "녹음 · 직접 비교"}</span><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 눌러 녹음을 시작해요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow"><button class="textbtn" id="analyzeButton" data-act="analyze" ${!blob || !assessAvailable ? "disabled" : ""}>${icon("spark", 14)} 자동 발음 분석</button><button class="textbtn" data-act="feedbackExample">${icon("info", 14)} 피드백 구성 예시</button></div><p class="modehint">${assessAvailable ? "분석 요청 시 녹음이 Azure Speech로 전달돼요." : "자동 평가는 아직 연결 전이에요. 녹음·재생과 모델 비교는 바로 사용할 수 있어요."}</p></div>`;
@@ -1745,7 +1747,7 @@
     if (f.state === "loading")
       return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>AI 피드백</h3><span class="tag">작성 중</span></div><p class="subtle">피드백을 작성하고 있어요…</p></section>`;
     if (f.state === "done")
-      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>${f.pickReason ? `<p class="subtle" style="margin-top:8px">이 문장을 고른 이유: ${esc(f.pickReason)}</p>` : ""}`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p></section>`;
+      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>${f.pickReason ? `<p class="subtle" style="margin-top:8px">이 문장을 고른 이유: ${esc(f.pickReason)}</p>` : ""}`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p><button class="outlinebtn ai-note-btn" data-act="noteFromAI">${icon("edit", 14)} 이 결과로 교사 노트 쓰기</button></section>`;
     const l = practiceObject();
     return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>연습 안내</h3><span class="tag yellow">기본 안내</span></div><p class="subtle">지금은 AI 피드백을 불러오지 못했어요. 위 결과에서 낮게 표시된 곳을 보고 연습해요.${f.reason ? `<br><small>원인: ${esc(feedbackReasons[f.reason] || "알 수 없음")}</small>` : ""}</p><div class="explainrows">${feedbackRow(1, "수정할 위치", "<p>낮게 표시된 단어를 모델 음성과 비교해요.</p>")}${feedbackRow(2, "이유와 방법", `<p>${esc(l.guide[1] || l.guide[0])}</p>`)}${feedbackRow(3, "다시 연습", "<p>모델을 한 번 더 듣고 느리게 말한 뒤 다시 녹음해요.</p>")}</div></section>`;
   }
@@ -2245,6 +2247,22 @@
       case "analyze":
         analyze();
         break;
+      // AI 피드백 카드의 [이 결과로 교사 노트 쓰기]: 교사 노트를 열고 세 칸을 AI 피드백으로 미리 채운다.
+      // 교사가 읽고 고친 뒤 [노트 저장]을 눌러야 저장된다. (AI 피드백을 만드는 코드는 그대로)
+      case "noteFromAI": {
+        const f = working?.feedback,
+          lesson = practiceLessonId(working);
+        if (f?.state !== "done" || !lesson) break;
+        if ($(".modal")) closeModal();
+        go("teacher");
+        $("#noteLesson").value = String(lesson);
+        $("#noteWhere").value = f.location || "";
+        $("#noteHow").value = f.reasonAndFix || "";
+        $("#noteNext").value = (f.practice || []).slice(0, 2).join(" / ");
+        $("#noteWhere").focus();
+        toast("AI 피드백으로 세 칸을 채웠어요. 읽고 고친 뒤 [노트 저장]을 눌러 주세요.");
+        break;
+      }
       case "feedbackExample":
         feedbackExample();
         break;
