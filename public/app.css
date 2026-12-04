@@ -1356,6 +1356,32 @@ textarea {
   pointer-events: none;
   line-height: 1.7;
 }
+/* 창(모달)이 열려 있으면 알림 메시지를 창 아래 버튼 줄 위로 올린다 (버튼을 가리지 않게) */
+body:has(.modalback) #toast {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+}
+/* 실제 분석 결과가 나오면 [피드백 구성 예시]를 숨긴다 (예시가 진짜 결과 아래 섞이지 않게).
+   목소리를 인식하지 못한 경우(notebox)에는 그대로 보인다. 화면 표시만 바꾸고 분석 코드는 그대로. */
+.modalbody:has(#analysisArea > section.card) [data-act="feedbackExample"],
+.modalbody:has(#analysisArea > section.card) .feedbacksample {
+  display: none;
+}
+/* AI 피드백 카드: [이 결과로 교사 노트 쓰기] */
+.ai-note-btn {
+  margin-top: 12px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 단원 ③ 아래: 교사 노트로 가는 버튼 */
+.notebox-go {
+  margin-top: 10px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
 .mobilebrand {
   display: none;
 }

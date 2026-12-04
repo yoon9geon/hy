@@ -337,7 +337,7 @@
       instructions: [
         "red의 음성을 들어요.",
         "혀가 입천장을 완전히 막지 않도록 해요.",
-        "모양 하나를 유일한 정답으로 생각하지 않아요.",
+        "혀 모양은 한 가지만 있는 게 아니에요. 알아듣기 쉬운 소리가 나면 돼요.",
       ],
       level: 0.65,
     },
@@ -1012,7 +1012,7 @@
       return;
     }
     if (working.step === 0) {
-      body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : [2, 3, 4, 5, 6].includes(l.id) ? `<div class="modeltext">${esc(l.sample)}<small>표시 없이 먼저 들어 보세요. 어떻게 들리는지 귀 기울여요.</small></div>` : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
+      body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>모델 음성을 듣고 어느 쪽으로 들리는지 골라 보세요.</small></div>' : [2, 3, 4, 5, 6].includes(l.id) ? `<div class="modeltext">${esc(l.sample)}<small>표시 없이 먼저 들어 보세요. 어떻게 들리는지 귀 기울여요.</small></div>` : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
       body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<p class="subtle" style="margin:-12px 0 16px;text-align:center;font-size:12px">소리가 안 들리면 무음 모드를 꺼 주세요.</p>${principleSteps(l)}`;
@@ -1025,7 +1025,7 @@
       body = `<div class="lessonheading"><span class="tag">MAKE IT YOURS</span><h3>배운 소리를 새로운 문장에.</h3><p>오늘의 특징을 아래 문장에서도 사용해보세요.</p></div><div class="modeltext">${esc(sentence)}<small>선택한 관심 주제와 연결한 교사 작성 연습문장</small></div><button class="soundbtn full" data-act="speak" data-text="${esc(sentence)}">${icon("speaker", 18)} 새 문장 모델 듣기</button><div class="explainrow" style="margin-top:18px"><span>${icon("info", 16)}</span><div><h4>확인해보세요</h4><p>모델을 가리고도 말할 수 있나요? 오늘 배운 특징을 적용하고, 교사나 짝이 어떤 의미로 이해했는지 확인해보세요.</p></div></div><label class="reviewcheck"><input type="checkbox" id="reviewed" ${working.reviewed ? "checked" : ""}>모델과 내 발화를 비교하며 오늘의 발음 특징을 확인했어요.</label>${!working.correct ? '<p class="subtle">첫 단계의 듣기·이해 퀴즈를 맞힌 뒤 학습을 완료할 수 있어요.</p>' : ""}`;
     }
     showModal(
-      modalHeader("CHAPTER 01 · STEP 0" + l.id, l.title) +
+      modalHeader(`${l.id}단계 · ${esc(l.tag)}`, l.title) +
         `<div class="modalbody">${stepTabs()}${body}</div><footer class="modalfoot"><span class="subtle">단원 완료는 학습 참여 기록이에요.</span><div class="stepactions">${working.step > 0 ? '<button class="outlinebtn" data-act="prev">이전</button>' : ""}<button class="primary" data-act="${working.step === 3 ? "complete" : "next"}">${working.step === 3 ? "학습 완료하기" : "다음 단계"} ${icon(working.step === 3 ? "check" : "arrow", 14)}</button></div></footer>`,
     );
     if (working.step === 2 && blob) attachRecording();
@@ -1034,7 +1034,7 @@
     let n = state.notes.filter((n) => n.lesson === id).at(-1);
     return n
       ? `<div class="notebox"><strong>교사 노트</strong><p>${esc(n.where)}</p><p>${esc(n.how)}</p><p>다음 연습: ${esc(n.next)}</p></div>`
-      : '<div class="notebox">아직 이 단원의 교사 노트가 없어요. 교사 노트 화면에서 역할을 체험하고 구조적인 피드백을 작성해볼 수 있어요.</div>';
+      : `<div class="notebox">아직 이 단원의 교사 노트가 없어요. 교사 역할로 이 단원에 한 줄 피드백을 남겨 볼 수 있어요.<br><button class="outlinebtn notebox-go" data-act="nav" data-to="teacher" data-lesson="${Number(id)}">${icon("edit", 14)} 교사 노트 쓰러 가기</button></div>`;
   }
   function personalSentence(l) {
     if (l.id !== 6) return l.apply;
@@ -1043,7 +1043,9 @@
       ? "Could we play together after school?"
       : topic === "음식"
         ? "Could I have water instead?"
-        : "Can we meet on Saturday instead?";
+        : topic === "여행"
+          ? "Could we take the train instead?"
+          : "Can we meet on Saturday instead?";
   }
   function recordUI() {
     return `<div class="recordzone"><span class="tag">${assessAvailable ? "자동 분석 연결됨" : "녹음 · 직접 비교"}</span><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 눌러 녹음을 시작해요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow"><button class="textbtn" id="analyzeButton" data-act="analyze" ${!blob || !assessAvailable ? "disabled" : ""}>${icon("spark", 14)} 자동 발음 분석</button><button class="textbtn" data-act="feedbackExample">${icon("info", 14)} 피드백 구성 예시</button></div><p class="modehint">${assessAvailable ? "분석 요청 시 녹음이 Azure Speech로 전달돼요." : "자동 평가는 아직 연결 전이에요. 녹음·재생과 모델 비교는 바로 사용할 수 있어요."}</p></div>`;
@@ -1745,7 +1747,7 @@
     if (f.state === "loading")
       return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>AI 피드백</h3><span class="tag">작성 중</span></div><p class="subtle">피드백을 작성하고 있어요…</p></section>`;
     if (f.state === "done")
-      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>${f.pickReason ? `<p class="subtle" style="margin-top:8px">이 문장을 고른 이유: ${esc(f.pickReason)}</p>` : ""}`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p></section>`;
+      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>${f.pickReason ? `<p class="subtle" style="margin-top:8px">이 문장을 고른 이유: ${esc(f.pickReason)}</p>` : ""}`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p><button class="outlinebtn ai-note-btn" data-act="noteFromAI">${icon("edit", 14)} 이 결과로 교사 노트 쓰기</button></section>`;
     const l = practiceObject();
     return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>연습 안내</h3><span class="tag yellow">기본 안내</span></div><p class="subtle">지금은 AI 피드백을 불러오지 못했어요. 위 결과에서 낮게 표시된 곳을 보고 연습해요.${f.reason ? `<br><small>원인: ${esc(feedbackReasons[f.reason] || "알 수 없음")}</small>` : ""}</p><div class="explainrows">${feedbackRow(1, "수정할 위치", "<p>낮게 표시된 단어를 모델 음성과 비교해요.</p>")}${feedbackRow(2, "이유와 방법", `<p>${esc(l.guide[1] || l.guide[0])}</p>`)}${feedbackRow(3, "다시 연습", "<p>모델을 한 번 더 듣고 느리게 말한 뒤 다시 녹음해요.</p>")}</div></section>`;
   }
@@ -1820,9 +1822,11 @@
     );
   }
   function about() {
+    const row = (n, title, text) =>
+      `<div class="explainrow"><span>${n}</span><div><h4>${title}</h4><p>${text}</p></div></div>`;
     showModal(
       modalHeader("WELCOME TO HY-FLUENCY", "하이리온과 함께 시작해요") +
-        `<div class="modalbody"><p class="subtle">영어음성학연구 팀프로젝트의 체험용 웹앱이에요. 커리큘럼, IPA 복습, 녹음·재생, 학습 기록과 포인트를 직접 사용할 수 있어요.</p><div class="explainrows"><div class="explainrow"><span>1</span><div><h4>실제로 사용할 수 있어요</h4><p>모델 음성 재생, 듣기·이해 퀴즈, 마이크 녹음과 재생, 학습 완료·출석·포인트, 기기 내 교사 노트.</p></div></div><div class="explainrow"><span>2</span><div><h4>시연용으로 준비했어요</h4><p>팀 제공 발음별 조음 그림, 자체 제작 학습 장면, 샘플 리그. 다른 참가자와 실제로 연결된 리그는 아니에요.</p></div></div><div class="explainrow"><span>3</span><div><h4>자동 분석과 AI 피드백</h4><p>${assessAvailable ? "녹음을 Azure Speech로 자동 분석해 소리·끊김·리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 아직 연결 전이에요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 바탕으로 고칠 곳과 연습 방법을 알려 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 아직 연결 전이에요."} 연습 예문과 퀴즈는 미리 작성한 것이에요.</p></div></div></div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내 점수를 받아요. 학습 기록과 교사 노트는 이 브라우저에 저장돼요.</p></div>`,
+        `<div class="modalbody"><p class="subtle">「영어음성학연구」 팀 프로젝트로 만든 영어 발음 연습 웹앱이에요. 기준은 듣는 사람이 알아듣기 쉬운 발음이에요.</p><div class="explainrows">${row(1, "학습 지도 · 6단계", "단어 강세, 문장 리듬, 연결 발음을 6단계로 연습해요. 단계마다 ① 듣고 발견하기 ② 원리 이해하기 ③ 녹음 · 비교 ④ 새 문장에 적용 순서예요.")}${row(2, "쇼츠", "유튜브 장면의 대사 구간을 보고, 등장인물과 말로 대화한 뒤, 내가 한 말을 되돌아봐요.")}${row(3, "녹음 분석과 AI 피드백", `${assessAvailable ? "녹음을 Azure Speech로 분석해 소리 · 끊김 · 리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 지금 연결되어 있지 않아요. 녹음하고 모델과 직접 비교할 수 있어요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 보고 고칠 곳과 연습 문장을 골라 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 지금 연결되어 있지 않아요. 대신 기본 연습 안내를 보여 줘요."}`)}${row(4, "발음 사전 · 교사 노트 · 리그", "발음 사전에서 조음 그림으로 입 모양을 보고, 교사 노트에서 교사 역할로 피드백을 남겨요. 리그 참가자는 시연용 샘플이고, 포인트는 발음 점수가 아닌 활동 보상이에요.")}</div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내요. 학습 기록과 교사 노트는 이 브라우저에만 저장돼요. 연습 예문과 퀴즈는 팀이 미리 작성한 것이에요.</p></div>`,
       true,
     );
   }
@@ -2138,6 +2142,12 @@
     switch (a) {
       case "nav":
         if ($(".modal")) closeModal();
+        // 단원 ③의 [교사 노트 쓰러 가기]: 교사 노트 화면에서 그 단원을 미리 골라 둔다.
+        if (target.dataset.lesson) {
+          go(target.dataset.to);
+          if ($("#noteLesson")) $("#noteLesson").value = target.dataset.lesson;
+          break;
+        }
         go(target.dataset.to);
         break;
       case "lesson":
@@ -2237,6 +2247,22 @@
       case "analyze":
         analyze();
         break;
+      // AI 피드백 카드의 [이 결과로 교사 노트 쓰기]: 교사 노트를 열고 세 칸을 AI 피드백으로 미리 채운다.
+      // 교사가 읽고 고친 뒤 [노트 저장]을 눌러야 저장된다. (AI 피드백을 만드는 코드는 그대로)
+      case "noteFromAI": {
+        const f = working?.feedback,
+          lesson = practiceLessonId(working);
+        if (f?.state !== "done" || !lesson) break;
+        if ($(".modal")) closeModal();
+        go("teacher");
+        $("#noteLesson").value = String(lesson);
+        $("#noteWhere").value = f.location || "";
+        $("#noteHow").value = f.reasonAndFix || "";
+        $("#noteNext").value = (f.practice || []).slice(0, 2).join(" / ");
+        $("#noteWhere").focus();
+        toast("AI 피드백으로 세 칸을 채웠어요. 읽고 고친 뒤 [노트 저장]을 눌러 주세요.");
+        break;
+      }
       case "feedbackExample":
         feedbackExample();
         break;
