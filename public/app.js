@@ -106,11 +106,10 @@
       sample: "I'd like a cup of tea, please.",
       marked:
         "I'd like a <b>CUP</b> of <b>TEA</b>, please.<small>컵에 담긴 차를 요청하는 연습 모델</small>",
-      question: "위 연습 모델에서 두드러지게 표시한 내용어는?",
-      choices: ["a · of", "cup · tea", "모든 단어"],
-      correct: 1,
-      answer:
-        "이 모델에서는 cup과 tea에 주목해요. 강조 위치는 상황과 전달하려는 의미에 따라 바뀔 수 있어요.",
+      question: "모델 음성에서 가장 짧고 약하게 들린 단어는?",
+      choices: ["of", "cup", "tea"],
+      correct: 0,
+      answer: "of는 약한 형태 /əv/로 짧게 말해요(weak form). cup, tea는 내용어라 길고 분명해요.",
       guide: [
         "문장의 의미와 상황을 먼저 확인해요.",
         "모델에서 두드러지는 부분과 가볍게 이어지는 부분을 들어보세요.",
@@ -131,11 +130,11 @@
       sample: "Pick it up.",
       marked:
         '<span class="link">Pick⌣it⌣up.</span><small>단어 사이를 이어 말하는 연습 구간</small>',
-      question: "이 대사를 연결해서 연습할 때 사용할 표시는?",
-      choices: ["pick⌣it⌣up", "pick / it / up"],
-      correct: 0,
+      question: "모델 음성에서 Pick it up은 어떻게 들리나요?",
+      choices: ["세 단어가 따로 끊겨 들려요", "한 덩어리로 이어져 들려요"],
+      correct: 1,
       answer:
-        "pick 다음의 it, it 다음의 up을 이어 연습해요. 단어마다 불필요하게 쉬지 않고 의미를 전해보세요.",
+        "pick 끝 /k/가 it에, it 끝 /t/가 up에 붙어요. 미국 영어에서는 it up의 t가 플랩 [ɾ]이 되어 '피키럽'처럼 들려요.",
       guide: [
         "먼저 각 단어를 알고 있는지 확인해요.",
         "모델을 듣고 pick⌣it, it⌣up 구간을 이어 말해보세요.",
@@ -1011,7 +1010,7 @@
       return;
     }
     if (working.step === 0) {
-      body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : l.id === 5 || l.id === 6 ? `<div class="modeltext">${esc(l.sample)}<small>표시 없이 먼저 들어 보세요. 어떻게 들리는지 귀 기울여요.</small></div>` : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
+      body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>정답은 모델 음성을 듣고 골라보세요.</small></div>' : [2, 3, 4, 5, 6].includes(l.id) ? `<div class="modeltext">${esc(l.sample)}<small>표시 없이 먼저 들어 보세요. 어떻게 들리는지 귀 기울여요.</small></div>` : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
       body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<p class="subtle" style="margin:-12px 0 16px;text-align:center;font-size:12px">소리가 안 들리면 무음 모드를 꺼 주세요.</p>${principleSteps(l)}`;
