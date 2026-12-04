@@ -511,6 +511,7 @@
     listenDays: [],
     reminders: true,
     lastAssess: {},
+    notifSeen: "",
   };
   let saved;
   try {
@@ -592,7 +593,7 @@
     return `<aside class="sidebar story-nav"><nav aria-label="주요 메뉴">${nav.map(([id, ic, label]) => `<button class="navitem ${view === id ? "active" : ""}" data-act="nav" data-to="${id}" ${view === id ? 'aria-current="page"' : ""}><span class="drawn-icon ${ic}">${icon(ic, 29)}</span><span>${label}</span></button>`).join("")}</nav></aside>`;
   }
   function topbar() {
-    return `<header class="topbar story-topbar"><button class="storybook-brand" data-act="nav" data-to="home" aria-label="HY-fluency 학습 지도"><span class="mini-lion"><img src="./hy-logo.jpeg" alt=""></span><strong>HY-fluency</strong></button><div class="topactions"><button class="statpill flame" data-act="activity" aria-label="나의 학습 기록">${icon("flame", 16)} ${streak()}일</button><button class="statpill points" data-act="nav" data-to="league" aria-label="나의 포인트와 리그">${icon("star", 16)} ${state.xp}</button><button class="bell" data-act="notifications" aria-label="학습 알림">${icon("bell", 18)}</button></div></header>`;
+    return `<header class="topbar story-topbar"><button class="storybook-brand" data-act="nav" data-to="home" aria-label="HY-fluency 학습 지도"><span class="mini-lion"><img src="./hy-logo.jpeg" alt=""></span><strong>HY-fluency</strong></button><div class="topactions"><button class="statpill flame" data-act="activity" aria-label="나의 학습 기록">${icon("flame", 16)} ${streak()}일</button><button class="statpill points" data-act="nav" data-to="league" aria-label="나의 포인트와 리그">${icon("star", 16)} ${state.xp}</button><button class="bell ${unreadNotice() ? "unread" : ""}" data-act="notifications" aria-label="${unreadNotice() ? "학습 알림, 새 알림 있음" : "학습 알림"}">${icon("bell", 18)}</button></div></header>`;
   }
   function footer() {
     return '<footer class="footnote story-footnote">하이리온과 함께, 한 걸음씩 자라는 나의 영어.</footer>';
@@ -715,21 +716,22 @@
       { name: "열정", xp: 70 },
       { name: state.name, xp: state.xp, mine: true },
     ].sort((a, b) => b.xp - a.xp);
-    return `<section class="league-page"><div class="storybook-pagehead"><span class="paper-tab honey">${icon("trophy", 18)} LITTLE ACHIEVEMENTS</span><h1>함께 자라는 별빛 리그</h1><p>작은 연습이 모여 반짝이는 별이 돼요.</p><span class="doodle-spark">✧</span></div><div class="league-badges" aria-label="리그 단계"><span class="shield bronze">${icon("star", 25)}</span><span class="shield silver">${icon("star", 29)}</span><span class="shield current-shield">${icon("trophy", 42)}</span><span class="shield emerald">${icon("star", 29)}</span><span class="shield future">${icon("star", 25)}</span></div><div class="league-title"><h2>새싹 리그</h2><span class="tag">시연용 샘플 리그</span></div><section class="card league-board"><div class="board-caption"><span>이번 여정의 참가자</span><span>활동 포인트</span></div>${people.map((p, i) => `<div class="leader ${p.mine ? "mine" : ""}"><span class="rank">${i + 1}</span><span class="lion-avatar"><img src="./hy-logo.jpeg" alt=""></span><span class="person">${esc(p.name)} ${p.mine ? '<span class="tag">나</span>' : ""}<small>${p.mine ? "이 브라우저의 학습 기록" : "샘플 참가자"}</small></span><strong>${p.xp}<small> P</small></strong></div>`).join("")}</section><p class="league-note">참가자는 시연용 예시예요. 내 포인트는 실제 학습 참여 기록이며 발음 점수가 아니에요.</p><button class="textbtn points-help" data-act="rewards">포인트는 어떻게 모으나요? ${icon("info", 15)}</button></section>`;
+    return `<section class="league-page"><div class="storybook-pagehead"><span class="paper-tab honey">${icon("trophy", 18)} LITTLE ACHIEVEMENTS</span><h1>함께 자라는 별빛 리그</h1><p>작은 연습이 모여 반짝이는 별이 돼요.</p><span class="doodle-spark">✧</span></div><div class="league-badges" aria-label="리그 단계"><span class="shield bronze">${icon("star", 25)}</span><span class="shield silver">${icon("star", 29)}</span><span class="shield current-shield">${icon("trophy", 42)}</span><span class="shield emerald">${icon("star", 29)}</span><span class="shield future">${icon("star", 25)}</span></div><div class="league-title"><h2>새싹 리그</h2><span class="tag">시연용 샘플 리그</span></div><section class="card league-board"><div class="board-caption"><span>이번 여정의 참가자</span><span>활동 포인트</span></div>${people.map((p, i) => `<div class="leader ${p.mine ? "mine" : ""}"><span class="rank">${i + 1}</span><span class="lion-avatar"><img src="./hy-logo.jpeg" alt=""></span><span class="person">${esc(p.name)} ${p.mine ? `<span class="tag">나</span><button class="league-rename" data-act="settings" data-focus="name" aria-label="리그에 보이는 내 이름 바꾸기">${icon("edit", 12)} 이름 바꾸기</button>` : ""}<small>${p.mine ? "이 브라우저의 학습 기록" : "샘플 참가자"}</small></span><strong>${p.xp}<small> P</small></strong></div>`).join("")}</section><p class="league-note">참가자는 시연용 예시예요. 내 포인트는 실제 학습 참여 기록이며 발음 점수가 아니에요.</p><button class="textbtn points-help" data-act="rewards">포인트는 어떻게 모으나요? ${icon("info", 15)}</button></section>`;
   }
+  // 교사 노트: 단원을 골라 관찰 → 고치는 방법 → 다음 연습을 남기면, 그 단원 ③녹음·비교 화면 아래에 보인다.
   function teacher() {
-    return `<div class="pageintro"><span class="microtag">TEACHER'S CORNER · 시연</span><h2>어디를, 어떻게 바꿀지<br>함께 이야기해요.</h2><p>교사의 관찰 → 수정 방법 → 다음 연습 순서로 피드백을 남겨요.</p></div><div class="teachergrid"><form class="card" id="teacherForm"><span class="tag">교사 역할 체험</span><label class="field" for="noteLesson">학습 단원</label><select id="noteLesson">${lessons.map((l) => `<option value="${l.id}">${l.id}. ${l.title}</option>`).join("")}</select><label class="field" for="noteWhere">관찰한 부분</label><textarea id="noteWhere" required maxlength="500" placeholder="예: pick it up을 단어마다 끊어서 말했어요."></textarea><label class="field" for="noteHow">이유와 수정 방법</label><textarea id="noteHow" required maxlength="500" placeholder="예: pick_it 구간을 느리게 이어 말한 뒤 모델과 비교해보세요."></textarea><label class="field" for="noteNext">다음 연습</label><input class="input" id="noteNext" required maxlength="200" placeholder="예: Can you pick it up?"><button class="primary" type="submit" style="margin-top:19px">피드백 저장 ${icon("check", 15)}</button><p class="modehint">실제 교사가 접속한 결과가 아닌 역할 체험 화면이에요. 작성 내용은 이 브라우저에 저장돼요.</p></form><section class="card"><div class="cardhead"><h2>나의 피드백 노트</h2><span class="tag">${state.notes.length}개</span></div>${
+    return `<section class="teacher-page"><div class="storybook-pagehead"><span class="paper-tab">${icon("edit", 18)} TEACHER'S NOTE</span><h1>교사 노트</h1><p>선생님이 되어 친구의 발음에 한 줄 피드백을 남겨요.<br>남긴 노트는 그 단원의 ③ 녹음 · 비교 화면에 보여요.</p><span class="doodle-spark">✎</span></div><div class="teachergrid"><form class="card paper-card" id="teacherForm"><span class="tag">교사 역할 체험</span><label class="field" for="noteLesson">어느 단원인가요?</label><select id="noteLesson">${lessons.map((l) => `<option value="${l.id}">${l.id}단계. ${l.title}</option>`).join("")}</select><label class="field" for="noteWhere">① 어디서 알아듣기 어려웠나요?</label><textarea id="noteWhere" required maxlength="500" placeholder="예: pick it up을 단어마다 끊어서 말했어요."></textarea><label class="field" for="noteHow">② 왜 그렇게 들렸고, 어떻게 고칠까요?</label><textarea id="noteHow" required maxlength="500" placeholder="예: pick_it 구간을 느리게 이어 말한 뒤 모델과 비교해보세요."></textarea><label class="field" for="noteNext">③ 다음에 연습할 문장</label><input class="input" id="noteNext" required maxlength="200" placeholder="예: Can you pick it up?"><button class="primary" type="submit" style="margin-top:19px">노트 저장 ${icon("check", 15)}</button><p class="modehint">실제 교사 계정이 아닌 역할 체험이에요. 노트는 이 브라우저에만 저장돼요.</p></form><section class="card paper-card"><div class="cardhead"><h2>저장한 교사 노트</h2><span class="tag">${state.notes.length}개</span></div>${
       state.notes.length
         ? state.notes
             .slice()
             .reverse()
             .map(
               (n) =>
-                `<article class="teacherentry"><span class="tag">${lessonBy(n.lesson).tag} · ${esc(n.date)}</span><h4 style="margin-top:10px">${esc(n.where)}</h4><p>${esc(n.how)}</p><p style="margin-top:8px"><strong>다음 연습</strong> ${esc(n.next)}</p><button class="textbtn" data-act="deleteNote" data-id="${n.id}" style="font-size:10px;margin-top:8px">이 노트 삭제</button></article>`,
+                `<article class="teacherentry"><span class="tag">${esc(n.lesson)}단계 · ${lessonBy(n.lesson).tag} · ${esc(n.date)}</span><h4 style="margin-top:10px">${esc(n.where)}</h4><p>${esc(n.how)}</p><p style="margin-top:8px"><strong>다음 연습</strong> ${esc(n.next)}</p><button class="textbtn" data-act="deleteNote" data-id="${n.id}" style="font-size:10px;margin-top:8px">이 노트 삭제</button></article>`,
             )
             .join("")
-        : `<div class="empty">${icon("edit", 36)}<h3>아직 작성된 노트가 없어요</h3><p>왼쪽에서 교사 역할로<br>피드백을 작성해볼 수 있어요.</p></div>`
-    }</section></div>`;
+        : `<div class="empty">${icon("edit", 36)}<h3>아직 저장한 노트가 없어요</h3><p>위 칸을 채워 첫 노트를 남겨 보세요.<br>학습 단원에 들어가면 바로 보여요.</p></div>`
+    }</section></div></section>`;
   }
   function activity() {
     showModal(
@@ -1792,14 +1794,25 @@
     );
     render();
   }
-  function settings() {
+  function settings(focusName = false) {
     showModal(
       modalHeader("MY CAMPUS", "나에게 맞게 설정해요") +
-        `<form id="settingsForm"><div class="modalbody"><label class="field" for="displayName">이름</label><input class="input" id="displayName" maxlength="12" value="${esc(state.name)}" required><label class="field">관심 주제</label><div class="checkeds">${["일상", "음식", "스포츠", "여행"].map((t) => `<button type="button" class="pillcheck ${state.interests.includes(t) ? "" : "off"}" data-act="interest" data-value="${t}" aria-pressed="${state.interests.includes(t)}">${t}</button>`).join("")}</div><p class="subtle">새로운 상황 연습에 관심 주제를 반영해요. 연습 문장은 미리 작성한 교육용 예문이에요.</p><button class="textbtn" style="margin-top:23px;color:#b98173" type="button" data-act="reset">이 기기의 학습 기록 초기화</button></div><footer class="modalfoot"><span class="subtle">이 브라우저에 저장돼요.</span><button class="primary" type="submit">설정 저장</button></footer></form>`,
+        `<form id="settingsForm"><div class="modalbody"><label class="field" for="displayName">이름 <small>(리그에 보이는 이름, 12자까지)</small></label><input class="input" id="displayName" maxlength="12" value="${esc(state.name)}" required><label class="field">관심 주제</label><div class="checkeds">${["일상", "음식", "스포츠", "여행"].map((t) => `<button type="button" class="pillcheck ${state.interests.includes(t) ? "" : "off"}" data-act="interest" data-value="${t}" aria-pressed="${state.interests.includes(t)}">${t}</button>`).join("")}</div><p class="subtle">새로운 상황 연습에 관심 주제를 반영해요. 연습 문장은 미리 작성한 교육용 예문이에요.</p><button class="textbtn" style="margin-top:23px;color:#b98173" type="button" data-act="reset">이 기기의 학습 기록 초기화</button></div><footer class="modalfoot"><span class="subtle">이 브라우저에 저장돼요.</span><button class="primary" type="submit">설정 저장</button></footer></form>`,
       true,
     );
+    // 리그의 [이름 바꾸기]로 열면 이름 칸을 바로 고칠 수 있게 선택해 둔다.
+    if (focusName) $("#displayName")?.select();
   }
+  // 알림 빨간 점: 오늘 알림 창을 아직 안 열었으면 보인다. 알림 내용(출석·다음 미션)이 날마다 바뀌기 때문.
+  const unreadNotice = () => state.notifSeen !== today();
   function notifications() {
+    if (unreadNotice()) {
+      state.notifSeen = today();
+      save();
+      const bell = $(".bell");
+      bell?.classList.remove("unread");
+      bell?.setAttribute("aria-label", "학습 알림");
+    }
     showModal(
       modalHeader("A LITTLE REMINDER", "오늘의 캠퍼스 알림") +
         `<div class="modalbody"><div class="explainrows"><div class="explainrow"><span>${icon("star", 15)}</span><div><h4>${state.checkins.includes(today()) ? "오늘 출석했어요" : "오늘의 출석 보상이 기다려요"}</h4><p>${state.checkins.includes(today()) ? "작은 연습도 이어가볼까요?" : "출석하면 +10 P를 받을 수 있어요."}</p></div></div><div class="explainrow"><span>${icon("map", 15)}</span><div><h4>다음 미션: ${nextLesson().title}</h4><p>하루 ${nextLesson().time}분, 나의 목소리에 집중해봐요.</p></div></div><div class="explainrow"><span>${icon("trophy", 15)}</span><div><h4>나의 활동 포인트 ${state.xp} P</h4><p>학습을 완료하거나 다시 도전하며 꾸준함을 쌓아요.</p></div></div></div><p class="subtle">현재 알림은 앱 안에서 제공돼요. 브라우저가 닫힌 동안 푸시 알림을 보내지는 않아요.</p></div>`,
@@ -2169,7 +2182,7 @@
         about();
         break;
       case "settings":
-        settings();
+        settings(target.dataset.focus === "name");
         break;
       case "close":
         closeModal();
@@ -2399,7 +2412,7 @@
       });
       save();
       render();
-      toast("구조적 피드백 노트를 저장했어요.");
+      toast("교사 노트를 저장했어요. 그 단원의 ③ 녹음 · 비교에서 볼 수 있어요.");
     }
   });
   document.addEventListener("keydown", (e) => {
