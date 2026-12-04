@@ -986,7 +986,7 @@
     return null;
   }
   function stepTabs() {
-    return `<div class="steptabs">${["듣고 발견하기", "원리 이해하기", "녹음 · 비교", "새 문장에 적용"].map((x, i) => `<button class="steptab ${working.step === i ? "active" : ""}" data-act="step" data-step="${i}">${i + 1}. ${x}</button>`).join("")}</div>`;
+    return `<div class="steptabs">${["듣고 발견하기", "원리 이해하기", "녹음 · 비교", "새 문장에 적용"].map((x, i) => `<button class="steptab lessontab ${working.step === i ? "active" : ""}" data-act="step" data-step="${i}" aria-label="${i + 1}. ${x}"${working.step === i ? ' aria-current="step"' : ""}><b>${i + 1}</b><span>${x}</span></button>`).join("")}</div>`;
   }
   // ②원리 이해하기: 1. 먼저 들어요 → 그림(조음 그림·원리 그림) → 2. 소리를 발견해요
   // → 3. 다시 말해요 + 따라 말하기 버튼. 듣고, 보고, 이해하고, 말하는 순서로 둔다.
