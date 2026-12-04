@@ -826,6 +826,7 @@
   // voice: "default" 또는 쇼츠 등장인물 역할(clips[].talk.voice). 목소리 이름은 서버가 정한다.
   // 목소리나 속도를 바꾸면 TTS_VERSION을 올린다 (저장해 둔 옛 소리를 쓰지 않게).
   const TTS_VERSION = 1;
+  const TTS_TEST_FALLBACK = new URLSearchParams(location.search).has("ttstest"); // [임시]
   const ttsAudio = new Audio();
   ttsAudio.preload = "none";
   const ttsCache = new Map(); // 주소 → 받아 둔 소리 (같은 문장을 다시 누르면 바로 재생)
@@ -892,6 +893,18 @@
     }
     wakeDeviceVoice();
     wakeAudio();
+    // [임시 시험 스위치, 합치기 전에 지움] 주소에 ?ttstest 가 있으면 Azure를 부르지 않고
+    // 3초 뒤 기기 음성으로 바꾸는 경우만 일부러 만든다 (아이폰에서 그때도 소리가 나는지 확인용).
+    if (TTS_TEST_FALLBACK) {
+      const attempt = ++ttsTry;
+      toast("시험 모드: 3초 뒤 기기 음성으로 읽어요.");
+      ttsTimer = setTimeout(() => {
+        if (attempt !== ttsTry) return;
+        ttsTry++;
+        deviceSpeak(text, rate);
+      }, 3000);
+      return;
+    }
     const attempt = ++ttsTry;
     const ctrl = new AbortController();
     ttsAbort = ctrl;
