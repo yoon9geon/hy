@@ -5585,3 +5585,13 @@ select:focus {
     font-size: 11px;
   }
 }
+/* 12/5 교사 노트: 단원 고르기 아래 AI 초안 버튼 */
+.teacher-draft {
+  margin-top: 10px;
+}
+.teacher-draft .ai-note-btn {
+  margin-top: 0;
+}
+.teacher-draft .modehint {
+  margin-top: 6px;
+}
