@@ -360,6 +360,7 @@
       note: "바닐라 라테를 주문하고, 코코넛 밀크가 있는지 물어봐요. Do you have / coconut milk? 처럼 두 덩어리로 묶어 말하고, 예/아니오 질문이라 끝으로 갈수록 목소리를 올려요.",
       lesson: 5,
       // ②대화하기 대본 (12/3 팀 확정). 턴마다 등장인물 대사(say) → 학생이 말할 문장(line) 하나.
+      // situation: 등장인물 말을 알아듣고 내 대사가 왜 그 대답인지 잇는 한 줄 (12/5, 화면 글자만).
       // 선택지는 두지 않는다 (발음 연습에 집중, 12/3 결정).
       // tts: 화면 글자와 다르게 읽힐 문장 (3턴은 마침표로 넘겨 끝이 내려가게 한다).
       // recast: 두 번 다 못 알아들었을 때 등장인물이 맞는 표현으로 되받아 말하는 말.
@@ -369,6 +370,7 @@
         turns: [
           {
             say: "Hi! What can I get started for you?",
+            situation: "바리스타가 무엇을 주문할지 물어봐요. 코코넛 밀크가 있는지 먼저 물어봐요.",
             line: { text: "Do you have coconut milk?", recast: "Oh, coconut milk?" },
             point: [
               "예/아니오 질문이라 끝으로 갈수록 올라가요 ↗.",
@@ -377,8 +379,7 @@
           },
           {
             say: "Sorry, no coconut. We have oat and almond.",
-            // 왜 이 문장을 말하는지 안내 (12/5)
-            hint: "코코넛 밀크가 없대요! 오트 밀크로 바꿔서 주문해 봐요.",
+            situation: "코코넛 밀크가 없대요! 대신 있는 오트 밀크로 바꿔서 주문해 봐요.",
             line: { text: "I'll do oat milk.", recast: "Oh, oat milk? Got it!" },
             point: [
               "OAT milk처럼 두 단어가 합쳐진 이름은 앞 단어에 힘을 줘요. 5단원 원리 그림의 CO-conut milk와 같은 규칙이에요.",
@@ -386,6 +387,7 @@
           },
           {
             say: "Would you like that iced or hot?",
+            situation: "아이스와 따뜻한 것 중에 고르래요. 아이스로 대답해 봐요.",
             tts: "Would you like that iced or hot.",
             line: { text: "Iced, please.", recast: "Iced? Got it!" },
             point: [
@@ -434,6 +436,7 @@
         turns: [
           {
             say: "Would you like to go to lunch later?",
+            situation: "이따 점심을 같이 먹자고 해요. 좋다고 대답해 봐요.",
             line: { text: "Sure, I'd love to.", recast: "You'd love to? Awesome!" },
             point: [
               "대답에서 마음을 전하는 단어 LOVE에 가장 힘을 줘요. I'd처럼 줄여 말하는 부분은 짧고 가볍게 말해요.",
@@ -443,6 +446,7 @@
           },
           {
             say: "Great. I'll meet you back here at 12:30.",
+            situation: "12시 반에 여기서 만나재요. 그럼 식당까지 같이 걸어가자고 해 봐요.",
             line: {
               text: "Then we can walk to the cafeteria together.",
               recast: "Walk there together? Sure!",
@@ -477,6 +481,7 @@
         turns: [
           {
             say: "Hey, Emma. Are you free on Saturday?",
+            situation: "토요일에 시간 있냐고 물어요. 있다고 대답해 봐요.",
             line: { text: "Yes, I am.", recast: "Oh, you are? Great!" },
             point: [
               "앞 단어 끝 자음을 다음 모음에 붙여요. Yes‿I는 yes 끝 /s/를 I에 붙여 '예사이'처럼 이어 말해요. pick‿it‿up과 같은 원리예요.",
@@ -485,6 +490,7 @@
           },
           {
             say: "Want to go to the movies?",
+            situation: "영화 보러 가자고 해요. 좋다고 하고, 무슨 내용인지 물어봐요.",
             line: {
               text: "Sounds good! What's it about?",
               recast: "What's it about? Good question!",
@@ -2121,7 +2127,10 @@
       return `${stage}<div id="talkNow" class="notebox talkpoint">${icon("check", 14)} 대화를 끝까지 마쳤어요. 되돌아보기에서 내가 말한 문장을 다시 살펴봐요.</div>`;
     const turn = T.turns[w.turn];
     const point = `<div class="notebox talkpoint"><strong>${w.turn + 1} / ${T.turns.length}턴 발음 포인트</strong><ul>${turn.point.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
-    const hint = turn.hint ? `<p class="talkhint">${icon("info", 14)} ${esc(turn.hint)}</p>` : "";
+    // 상황 안내: 등장인물 말풍선과 내 대사 사이에 둔다 (point = 발음 요령은 그대로).
+    const hint = turn.situation
+      ? `<p class="talkhint">${icon("info", 14)} ${esc(turn.situation)}</p>`
+      : "";
     let action = talkSpeakHTML(T, turn.line);
     if (w.sub === "judging")
       action = `<p class="subtle" style="text-align:center" aria-live="polite">${esc(T.who)}가 듣고 있어요…</p>`;
