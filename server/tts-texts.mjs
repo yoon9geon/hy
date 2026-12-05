@@ -35,6 +35,7 @@ export default {
     "card league board",
     "card paper card",
     "cat",
+    "chatlog speechbubble last child",
     "cheap chip",
     "check it out",
     "chunk",

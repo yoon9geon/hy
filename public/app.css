@@ -1466,6 +1466,24 @@ body:has(.modalback) #toast {
   flex-direction: column;
   gap: 8px;
 }
+/* 12/5 쇼츠 ②대화하기: 왜 이 문장을 말하는지 한 줄 안내 */
+.talkhint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #fff3d6;
+  border: 1px solid #ecd49a;
+  color: #7a5b22;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.talkhint svg {
+  flex-shrink: 0;
+}
 .shortstage .speechbubble {
   align-self: flex-start;
   max-width: 88%;

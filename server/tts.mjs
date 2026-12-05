@@ -9,7 +9,7 @@ import { splitSentences } from "./tts-text.mjs";
 // 쇼츠 등장인물은 기본 목소리와 구분되게 배정했다.
 export const VOICES = {
   default: "en-US-AvaNeural", // 기본 (단원 예문, 발음 사전, AI 피드백 연습 문장 등)
-  barista: "en-US-AndrewNeural", // 쇼츠 카페: 바리스타 (남성)
+  barista: "en-US-JennyNeural", // 쇼츠 카페: 바리스타 (여성, 영상과 같게. 12/5 Andrew에서 바꿈)
   coworker: "en-US-EmmaNeural", // 쇼츠 점심: 동료, Rachel's English 영상 (여성)
   friend: "en-US-BrianNeural", // 쇼츠 주말: 친구 (남성)
 };

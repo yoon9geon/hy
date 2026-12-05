@@ -30,6 +30,7 @@ test("목소리는 모두 일반 Neural 음성(HD 아님), 기본은 Ava, 등장
     assert.notEqual(VOICES[role], VOICES.default);
   assert.equal(VOICES.coworker, "en-US-EmmaNeural"); // Rachel's English 장면: 여성
   assert.equal(new Set([VOICES.barista, VOICES.coworker, VOICES.friend]).size, 3);
+  assert.equal(VOICES.barista, "en-US-JennyNeural"); // 카페 영상: 여성 바리스타 (12/5)
 });
 
 test("사이트 문장은 허용: 단원 예문·퀴즈 단어·발음 사전·쇼츠 대사·되묻기·문항 은행", () => {
@@ -79,8 +80,12 @@ test("허용된 문장은 MP3로, 역할에 맞는 목소리와 속도로 만든
 
   res = await handleTts(req("Sorry, what?", "&voice=barista&speed=slow"), env, okFetch);
   assert.equal(res.status, 200);
-  assert.match(okFetch.last.opts.body, /en-US-AndrewNeural/);
+  assert.match(okFetch.last.opts.body, /en-US-JennyNeural/);
   assert.match(okFetch.last.opts.body, /rate="-30%"/);
+
+  // 등장인물 대사도 기본과 같은 -10% (12/5 목소리 비교에서 A로 결정)
+  res = await handleTts(req("Sorry, what?", "&voice=friend"), env, okFetch);
+  assert.match(okFetch.last.opts.body, new RegExp(`rate="${SPEEDS.normal}"`));
 
   assert.equal((await handleTts(req("seat", "&voice=zira"), env, okFetch)).status, 400);
   assert.equal((await handleTts(req("seat", "&speed=fast"), env, okFetch)).status, 400);
