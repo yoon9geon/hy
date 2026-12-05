@@ -705,7 +705,7 @@
       )}</div><p class="modehint home-hint">${allDone ? "여섯 단계를 모두 마쳤어요! 원하는 카드를 눌러 다시 연습해보세요." : "열려 있는 단계부터 하면 쉬워요. 잠긴 단계도 눌러서 미리 볼 수 있어요."}</p></section>`;
   }
   function curriculum() {
-    return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
+    return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("check", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
   }
   // 조음 그림 파일(public/articulation/*.png)은 배경이 순수한 흰색이라 크림색 상자 위에서
   // 흰 네모가 드러난다. 파일은 그대로 두고 화면에서 흰색이 배경에 녹아들게 한다(multiply).
@@ -1892,7 +1892,7 @@
       `<div class="explainrow"><span>${n}</span><div><h4>${title}</h4><p>${text}</p></div></div>`;
     showModal(
       modalHeader("WELCOME TO HY-FLUENCY", "하이리온과 함께 시작해요") +
-        `<div class="modalbody"><p class="subtle">「영어음성학연구」 팀 프로젝트로 만든 영어 발음 연습 웹앱이에요. 기준은 듣는 사람이 알아듣기 쉬운 발음이에요.</p><div class="explainrows">${row(1, "학습 · 6단계", "단어 강세, 문장 리듬, 연결 발음을 6단계로 연습해요. 단계마다 ① 듣고 발견하기 ② 원리 이해하기 ③ 녹음 · 비교 ④ 새 문장에 적용 순서예요.")}${row(2, "쇼츠", "유튜브 장면의 대사 구간을 보고, 등장인물과 말로 대화한 뒤, 내가 한 말을 되돌아봐요.")}${row(3, "녹음 분석과 AI 피드백", `${assessAvailable ? "녹음을 Azure Speech로 분석해 소리 · 끊김 · 리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 지금 연결되어 있지 않아요. 녹음하고 모델과 직접 비교할 수 있어요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 보고 고칠 곳과 연습 문장을 골라 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 지금 연결되어 있지 않아요. 대신 기본 연습 안내를 보여 줘요."}`)}${row(4, "발음 사전 · 교사 노트 · 리그", "발음 사전에서 조음 그림으로 입 모양을 보고, 교사 노트에서 교사 역할로 피드백을 남겨요. 리그 참가자는 시연용 샘플이고, 포인트는 발음 점수가 아닌 활동 보상이에요.")}</div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내요. 학습 기록과 교사 노트는 이 브라우저에만 저장돼요. 연습 예문과 퀴즈는 팀이 미리 작성한 것이에요.</p></div>`,
+        `<div class="modalbody"><p class="subtle">「영어음성학연구」 팀 프로젝트로 만든 영어 발음 연습 웹앱이에요. 기준은 듣는 사람이 알아듣기 쉬운 발음이에요.</p><div class="explainrows">${row(1, "학습 · 6단계", "단어 강세, 문장 리듬, 연결 발음을 6단계로 연습해요. 단계마다 ① 듣고 발견하기 ② 원리 이해하기 ③ 녹음 · 비교 ④ 새 문장에 적용 순서예요.")}${row(2, "쇼츠", "유튜브 장면의 대사 구간을 보고, 등장인물과 말로 대화한 뒤, 내가 한 말을 되돌아봐요.")}${row(3, "녹음 분석과 AI 피드백", `${assessAvailable ? "녹음을 Azure Speech로 분석해 소리 · 끊김 · 리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 지금 연결되어 있지 않아요. 녹음하고 모델과 직접 비교할 수 있어요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 보고 고칠 곳과 연습 문장을 골라 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 지금 연결되어 있지 않아요. 대신 기본 연습 안내를 보여 줘요."}`)}${row(4, "발음 사전 · 교사 노트 · 리그", "발음 사전에서 조음 그림으로 입 모양을 보고, 선생님이 교사 노트에 남긴 피드백은 그 단원 ③에서 볼 수 있어요. 리그 참가자는 시연용 샘플이고, 포인트는 발음 점수가 아닌 활동 보상이에요.")}</div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내요. 학습 기록과 교사 노트는 이 브라우저에만 저장돼요. 연습 예문과 퀴즈는 팀이 미리 작성한 것이에요.</p></div>`,
       true,
     );
   }

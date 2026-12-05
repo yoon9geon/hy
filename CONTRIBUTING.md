@@ -39,7 +39,7 @@ GitHub를 처음 써도 따라 할 수 있도록 **GitHub Desktop** 기준으로
 
 | 담당 | 주로 고치는 곳 | 파일 |
 |---|---|---|
-| A: 학습 지도·콘텐츠 | `const lessons`(단원 문장·퀴즈), `const ipaData`(발음 사전), `function home`, `function openLesson`, `function ipaPage` | `public/app.js`, `public/articulation/` |
+| A: 학습·콘텐츠 | `const lessons`(단원 문장·퀴즈), `const ipaData`(발음 사전), `function home`, `function openLesson`, `function ipaPage` | `public/app.js`, `public/articulation/` |
 | B: 쇼츠·Azure·배포 | `const clips`(쇼츠 장면), `function curriculum`, `function clipModal`, `function analyze` | `public/app.js`, `server/`, `netlify/`, `netlify.toml` |
 | 같이 (먼저 말하고) | 디자인 | `public/app.css`, `public/index.html` |
 
