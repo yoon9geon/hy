@@ -3649,6 +3649,13 @@ body:before {
   stroke: #688066;
   transform: rotate(3deg);
 }
+/* 하단 탭 "학습" 아이콘 (12/5: 메인화면이 지도에서 카드형 6단계로 바뀌어 map → check) */
+.drawn-icon.check svg {
+  fill: none;
+  stroke: #688066;
+  stroke-width: 2.6;
+  transform: rotate(3deg);
+}
 .navitem.active .drawn-icon {
   background: #f9ebc6;
   border-radius: 47% 42% 48% 44%;

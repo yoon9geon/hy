@@ -547,7 +547,7 @@
     lastFocus = null;
   const today = () => new Date().toLocaleDateString("en-CA");
   const nav = [
-    ["home", "map", "학습 지도"],
+    ["home", "check", "학습"],
     ["curriculum", "play", "쇼츠"],
     ["ipa", "book", "발음 사전"],
     ["league", "trophy", "리그"],
@@ -593,7 +593,7 @@
     return `<aside class="sidebar story-nav"><nav aria-label="주요 메뉴">${nav.map(([id, ic, label]) => `<button class="navitem ${view === id ? "active" : ""}" data-act="nav" data-to="${id}" ${view === id ? 'aria-current="page"' : ""}><span class="drawn-icon ${ic}">${icon(ic, 29)}</span><span>${label}</span></button>`).join("")}</nav></aside>`;
   }
   function topbar() {
-    return `<header class="topbar story-topbar"><button class="storybook-brand" data-act="nav" data-to="home" aria-label="HY-fluency 학습 지도"><span class="mini-lion"><img src="./hy-logo.jpeg" alt=""></span><strong>HY-fluency</strong></button><div class="topactions"><button class="statpill flame" data-act="activity" aria-label="나의 학습 기록">${icon("flame", 16)} ${streak()}일</button><button class="statpill points" data-act="nav" data-to="league" aria-label="나의 포인트와 리그">${icon("star", 16)} ${state.xp}</button><button class="bell ${unreadNotice() ? "unread" : ""}" data-act="notifications" aria-label="${unreadNotice() ? "학습 알림, 새 알림 있음" : "학습 알림"}">${icon("bell", 18)}</button></div></header>`;
+    return `<header class="topbar story-topbar"><button class="storybook-brand" data-act="nav" data-to="home" aria-label="HY-fluency 학습"><span class="mini-lion"><img src="./hy-logo.jpeg" alt=""></span><strong>HY-fluency</strong></button><div class="topactions"><button class="statpill flame" data-act="activity" aria-label="나의 학습 기록">${icon("flame", 16)} ${streak()}일</button><button class="statpill points" data-act="nav" data-to="league" aria-label="나의 포인트와 리그">${icon("star", 16)} ${state.xp}</button><button class="bell ${unreadNotice() ? "unread" : ""}" data-act="notifications" aria-label="${unreadNotice() ? "학습 알림, 새 알림 있음" : "학습 알림"}">${icon("bell", 18)}</button></div></header>`;
   }
   function footer() {
     return '<footer class="footnote story-footnote">하이리온과 함께, 한 걸음씩 자라는 나의 영어.</footer>';
@@ -1793,7 +1793,7 @@
     cleanRecording();
     showModal(
       modalHeader("ONE STEP FORWARD", "오늘도 한 단계 자랐어요") +
-        `<div class="modalbody"><div class="success"><div class="successmark">${icon("check", 38)}</div><h3>${l.title} 완료!</h3><p>듣고, 발견하고, 다시 말한 나를 응원해요.<br>${points ? '<strong style="color:var(--blue)">+' + points + " P</strong>의 활동 포인트를 받았어요." : "오늘의 재도전 포인트는 모두 받았어요. 연습은 계속할 수 있어요."}</p><div class="notebox">녹음의 정확도를 자동 채점한 결과가 아니라<br>직접 확인한 학습 활동의 완료 기록이에요.</div><button class="primary" style="margin-top:20px" data-act="finishLesson">나의 지도에 돌아가기 ${icon("arrow", 15)}</button></div></div>`,
+        `<div class="modalbody"><div class="success"><div class="successmark">${icon("check", 38)}</div><h3>${l.title} 완료!</h3><p>듣고, 발견하고, 다시 말한 나를 응원해요.<br>${points ? '<strong style="color:var(--blue)">+' + points + " P</strong>의 활동 포인트를 받았어요." : "오늘의 재도전 포인트는 모두 받았어요. 연습은 계속할 수 있어요."}</p><div class="notebox">녹음의 정확도를 자동 채점한 결과가 아니라<br>직접 확인한 학습 활동의 완료 기록이에요.</div><button class="primary" style="margin-top:20px" data-act="finishLesson">학습 목록으로 돌아가기 ${icon("arrow", 15)}</button></div></div>`,
       true,
     );
     render();
@@ -1832,7 +1832,7 @@
       `<div class="explainrow"><span>${n}</span><div><h4>${title}</h4><p>${text}</p></div></div>`;
     showModal(
       modalHeader("WELCOME TO HY-FLUENCY", "하이리온과 함께 시작해요") +
-        `<div class="modalbody"><p class="subtle">「영어음성학연구」 팀 프로젝트로 만든 영어 발음 연습 웹앱이에요. 기준은 듣는 사람이 알아듣기 쉬운 발음이에요.</p><div class="explainrows">${row(1, "학습 지도 · 6단계", "단어 강세, 문장 리듬, 연결 발음을 6단계로 연습해요. 단계마다 ① 듣고 발견하기 ② 원리 이해하기 ③ 녹음 · 비교 ④ 새 문장에 적용 순서예요.")}${row(2, "쇼츠", "유튜브 장면의 대사 구간을 보고, 등장인물과 말로 대화한 뒤, 내가 한 말을 되돌아봐요.")}${row(3, "녹음 분석과 AI 피드백", `${assessAvailable ? "녹음을 Azure Speech로 분석해 소리 · 끊김 · 리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 지금 연결되어 있지 않아요. 녹음하고 모델과 직접 비교할 수 있어요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 보고 고칠 곳과 연습 문장을 골라 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 지금 연결되어 있지 않아요. 대신 기본 연습 안내를 보여 줘요."}`)}${row(4, "발음 사전 · 교사 노트 · 리그", "발음 사전에서 조음 그림으로 입 모양을 보고, 교사 노트에서 교사 역할로 피드백을 남겨요. 리그 참가자는 시연용 샘플이고, 포인트는 발음 점수가 아닌 활동 보상이에요.")}</div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내요. 학습 기록과 교사 노트는 이 브라우저에만 저장돼요. 연습 예문과 퀴즈는 팀이 미리 작성한 것이에요.</p></div>`,
+        `<div class="modalbody"><p class="subtle">「영어음성학연구」 팀 프로젝트로 만든 영어 발음 연습 웹앱이에요. 기준은 듣는 사람이 알아듣기 쉬운 발음이에요.</p><div class="explainrows">${row(1, "학습 · 6단계", "단어 강세, 문장 리듬, 연결 발음을 6단계로 연습해요. 단계마다 ① 듣고 발견하기 ② 원리 이해하기 ③ 녹음 · 비교 ④ 새 문장에 적용 순서예요.")}${row(2, "쇼츠", "유튜브 장면의 대사 구간을 보고, 등장인물과 말로 대화한 뒤, 내가 한 말을 되돌아봐요.")}${row(3, "녹음 분석과 AI 피드백", `${assessAvailable ? "녹음을 Azure Speech로 분석해 소리 · 끊김 · 리듬을 그림으로 보여 줘요." : "Azure Speech 자동 분석은 지금 연결되어 있지 않아요. 녹음하고 모델과 직접 비교할 수 있어요."} ${feedbackAvailable ? "생성형 AI가 분석 결과를 보고 고칠 곳과 연습 문장을 골라 줘요. AI에게는 녹음이 아니라 분석 숫자만 보내요." : "생성형 AI 피드백은 지금 연결되어 있지 않아요. 대신 기본 연습 안내를 보여 줘요."}`)}${row(4, "발음 사전 · 교사 노트 · 리그", "발음 사전에서 조음 그림으로 입 모양을 보고, 교사 노트에서 교사 역할로 피드백을 남겨요. 리그 참가자는 시연용 샘플이고, 포인트는 발음 점수가 아닌 활동 보상이에요.")}</div><p class="subtle">녹음은 서버에 저장하지 않아요. 자동 분석을 누를 때만 Azure Speech로 보내요. 학습 기록과 교사 노트는 이 브라우저에만 저장돼요. 연습 예문과 퀴즈는 팀이 미리 작성한 것이에요.</p></div>`,
       true,
     );
   }
