@@ -697,60 +697,8 @@
         "",
       )}</div><p class="modehint home-hint">${allDone ? "여섯 단계를 모두 마쳤어요! 원하는 카드를 눌러 다시 연습해보세요." : "열려 있는 단계부터 하면 쉬워요. 잠긴 단계도 눌러서 미리 볼 수 있어요."}</p></section>`;
   }
-  // ── 목소리 비교 (12/5, 임시) ──
-  // 주소 끝에 ?voicelab을 붙였을 때만 쇼츠 화면 위에 보인다. 학생 화면에는 나오지 않는다.
-  // 등장인물 대사를 a(예전 -10%) / b(감속 없음, 지금 설정) / c(말투 설정 목소리)로 들어 보고 고른다.
-  // 고른 뒤에는 이 칸과 server/tts.mjs의 LAB을 지운다.
-  const voiceLabOn = new URLSearchParams(location.search).has("voicelab");
-  const labNames = {
-    a: "A 예전 (-10%)",
-    b: "B 감속 없음 (지금)",
-    c: "C 말투 설정",
-  };
-  const labC = {
-    barista: "Jenny · customerservice",
-    coworker: "Aria · chat",
-    friend: "Davis · chat",
-  };
-  function voiceLabHTML() {
-    if (!voiceLabOn) return "";
-    const rows = clips
-      .map((c) => {
-        const T = c.talk;
-        const lines = [...T.turns.map((t) => t.tts || t.say), T.closing];
-        return `<h4 style="margin:14px 0 6px">${esc(c.title)} · ${esc(T.who)} <small class="subtle">(C = ${labC[T.voice]})</small></h4>${lines
-          .map(
-            (t) =>
-              `<div style="margin:0 0 8px"><p style="margin:0 0 4px;font-size:13px">${esc(t)}</p><div class="smallrow" style="justify-content:flex-start;gap:6px">${Object.entries(
-                labNames,
-              )
-                .map(
-                  ([k, name]) =>
-                    `<button class="outlinebtn" data-act="labPlay" data-voice="${T.voice}" data-lab="${k}" data-text="${esc(t)}">${icon("speaker", 14)} ${name}</button>`,
-                )
-                .join("")}</div></div>`,
-          )
-          .join("")}`;
-      })
-      .join("");
-    return `<section class="card" style="margin-bottom:18px"><div class="cardhead"><h3>목소리 비교 (?voicelab)</h3><span class="tag yellow">임시 · 학생 화면엔 안 보임</span></div><p class="subtle">버튼을 눌러 세 가지를 들어 보고 골라 주세요. Azure 음성이라 Netlify 주소(미리보기·main)에서만 소리가 나요.</p>${rows}</section>`;
-  }
-  async function labPlay(voice, lab, text) {
-    stopSpeech();
-    try {
-      const r = await fetch(
-        `/api/tts?v=${TTS_VERSION}&voice=${encodeURIComponent(voice)}&speed=normal&lab=${lab}&text=${encodeURIComponent(text)}`,
-      );
-      if (!r.ok || !(r.headers.get("content-type") || "").startsWith("audio/")) throw 0;
-      const url = URL.createObjectURL(await r.blob());
-      ttsAudio.src = url;
-      await ttsAudio.play();
-    } catch {
-      toast("이 설정으로는 소리를 만들지 못했어요. (말투 설정이 막혀 있을 수 있어요)");
-    }
-  }
   function curriculum() {
-    return `<section class="learning-page story-shorts">${voiceLabHTML()}<div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
+    return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
   }
   // 조음 그림 파일(public/articulation/*.png)은 배경이 순수한 흰색이라 크림색 상자 위에서
   // 흰 네모가 드러난다. 파일은 그대로 두고 화면에서 흰색이 배경에 녹아들게 한다(multiply).
@@ -886,7 +834,7 @@
   // 기기 음성(speechSynthesis)으로 자동으로 바꿔 읽는다. 로컬처럼 키가 없으면 바로 기기 음성을 쓴다.
   // voice: "default" 또는 쇼츠 등장인물 역할(clips[].talk.voice). 목소리 이름은 서버가 정한다.
   // 목소리나 속도를 바꾸면 TTS_VERSION을 올린다 (저장해 둔 옛 소리를 쓰지 않게).
-  const TTS_VERSION = 2; // 12/5: 바리스타 Jenny, 등장인물 감속 없음
+  const TTS_VERSION = 3; // 12/5: 바리스타 Jenny (등장인물 속도는 비교 후 다시 -10%)
   const ttsAudio = new Audio();
   ttsAudio.preload = "none";
   const ttsCache = new Map(); // 주소 → 받아 둔 소리 (같은 문장을 다시 누르면 바로 재생)
@@ -2372,9 +2320,6 @@
         $(".modal")?.scrollTo(0, 0);
         break;
       }
-      case "labPlay":
-        labPlay(target.dataset.voice, target.dataset.lab, target.dataset.text);
-        break;
       case "talkSend":
         talkSend();
         break;
