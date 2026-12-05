@@ -627,7 +627,9 @@
         const has = state.checkins.includes(d.toLocaleDateString("en-CA"));
         return `<div class="day ${i === day ? "today" : ""}"><b>${has ? icon("check", 12) : i === day ? "·" : ""}</b>${label}</div>`;
       })
-      .join("")}</div>`;
+      .join(
+        "",
+      )}</div><p class="weekdays-legend"><span><b class="legend-dot">·</b> 오늘</span><span><b class="legend-dot done">${icon("check", 10)}</b> 출석</span></p>`;
   }
   function rightColumn() {
     let checked = state.checkins.includes(today());
@@ -1815,9 +1817,13 @@
       bell?.classList.remove("unread");
       bell?.setAttribute("aria-label", "학습 알림");
     }
+    // 알림 줄은 누를 수 있다: 출석 줄 → 출석(+10), 다음 미션 줄 → 그 단원 열기.
+    // 포인트 줄은 상단 별 숫자와 겹쳐서 뺐다.
+    const checked = state.checkins.includes(today()),
+      next = nextLesson();
     showModal(
       modalHeader("A LITTLE REMINDER", "오늘의 캠퍼스 알림") +
-        `<div class="modalbody"><div class="explainrows"><div class="explainrow"><span>${icon("star", 15)}</span><div><h4>${state.checkins.includes(today()) ? "오늘 출석했어요" : "오늘의 출석 보상이 기다려요"}</h4><p>${state.checkins.includes(today()) ? "작은 연습도 이어가볼까요?" : "출석하면 +10 P를 받을 수 있어요."}</p></div></div><div class="explainrow"><span>${icon("map", 15)}</span><div><h4>다음 미션: ${nextLesson().title}</h4><p>하루 ${nextLesson().time}분, 나의 목소리에 집중해봐요.</p></div></div><div class="explainrow"><span>${icon("trophy", 15)}</span><div><h4>나의 활동 포인트 ${state.xp} P</h4><p>학습을 완료하거나 다시 도전하며 꾸준함을 쌓아요.</p></div></div></div><p class="subtle">현재 알림은 앱 안에서 제공돼요. 브라우저가 닫힌 동안 푸시 알림을 보내지는 않아요.</p></div>`,
+        `<div class="modalbody"><div class="explainrows"><button class="explainrow explainrow-btn" data-act="checkin" aria-label="${checked ? "오늘 출석 완료" : "오늘 출석하고 10포인트 받기"}"><span>${icon(checked ? "check" : "star", 15)}</span><div><h4>${checked ? "오늘 출석했어요" : "오늘의 출석 보상이 기다려요"}</h4><p>${checked ? "작은 연습도 이어가볼까요?" : "누르면 출석하고 +10 P를 받아요."}</p></div>${checked ? "" : `<i class="explainrow-go">${icon("arrow", 14)}</i>`}</button><button class="explainrow explainrow-btn" data-act="softLockGo" data-id="${next.id}" aria-label="다음 미션 ${next.title} 열기"><span>${icon("map", 15)}</span><div><h4>다음 미션: ${next.title}</h4><p>누르면 바로 시작해요. 하루 ${next.time}분, 나의 목소리에 집중해봐요.</p></div><i class="explainrow-go">${icon("arrow", 14)}</i></button></div><p class="subtle">현재 알림은 앱 안에서 제공돼요. 브라우저가 닫힌 동안 푸시 알림을 보내지는 않아요.</p></div>`,
       true,
     );
   }
@@ -2172,7 +2178,7 @@
           save();
           render();
           celebrateCheckin();
-        }
+        } else toast("오늘은 이미 출석했어요. 내일 또 만나요!");
         break;
       case "activity":
         activity();
