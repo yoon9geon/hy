@@ -365,7 +365,7 @@
       // recast: 두 번 다 못 알아들었을 때 등장인물이 맞는 표현으로 되받아 말하는 말.
       talk: {
         who: "바리스타",
-        voice: "barista", // 모델 음성: Andrew (server/tts.mjs의 VOICES)
+        voice: "barista", // 모델 음성: Jenny, 여성 (server/tts.mjs의 VOICES)
         turns: [
           {
             say: "Hi! What can I get started for you?",
@@ -377,6 +377,8 @@
           },
           {
             say: "Sorry, no coconut. We have oat and almond.",
+            // 왜 이 문장을 말하는지 안내 (12/5)
+            hint: "코코넛 밀크가 없대요! 오트 밀크로 바꿔서 주문해 봐요.",
             line: { text: "I'll do oat milk.", recast: "Oh, oat milk? Got it!" },
             point: [
               "OAT milk처럼 두 단어가 합쳐진 이름은 앞 단어에 힘을 줘요. 5단원 원리 그림의 CO-conut milk와 같은 규칙이에요.",
@@ -689,8 +691,60 @@
         "",
       )}</div><p class="modehint home-hint">${allDone ? "여섯 단계를 모두 마쳤어요! 원하는 카드를 눌러 다시 연습해보세요." : "열려 있는 단계부터 하면 쉬워요. 잠긴 단계도 눌러서 미리 볼 수 있어요."}</p></section>`;
   }
+  // ── 목소리 비교 (12/5, 임시) ──
+  // 주소 끝에 ?voicelab을 붙였을 때만 쇼츠 화면 위에 보인다. 학생 화면에는 나오지 않는다.
+  // 등장인물 대사를 a(예전 -10%) / b(감속 없음, 지금 설정) / c(말투 설정 목소리)로 들어 보고 고른다.
+  // 고른 뒤에는 이 칸과 server/tts.mjs의 LAB을 지운다.
+  const voiceLabOn = new URLSearchParams(location.search).has("voicelab");
+  const labNames = {
+    a: "A 예전 (-10%)",
+    b: "B 감속 없음 (지금)",
+    c: "C 말투 설정",
+  };
+  const labC = {
+    barista: "Jenny · customerservice",
+    coworker: "Aria · chat",
+    friend: "Davis · chat",
+  };
+  function voiceLabHTML() {
+    if (!voiceLabOn) return "";
+    const rows = clips
+      .map((c) => {
+        const T = c.talk;
+        const lines = [...T.turns.map((t) => t.tts || t.say), T.closing];
+        return `<h4 style="margin:14px 0 6px">${esc(c.title)} · ${esc(T.who)} <small class="subtle">(C = ${labC[T.voice]})</small></h4>${lines
+          .map(
+            (t) =>
+              `<div style="margin:0 0 8px"><p style="margin:0 0 4px;font-size:13px">${esc(t)}</p><div class="smallrow" style="justify-content:flex-start;gap:6px">${Object.entries(
+                labNames,
+              )
+                .map(
+                  ([k, name]) =>
+                    `<button class="outlinebtn" data-act="labPlay" data-voice="${T.voice}" data-lab="${k}" data-text="${esc(t)}">${icon("speaker", 14)} ${name}</button>`,
+                )
+                .join("")}</div></div>`,
+          )
+          .join("")}`;
+      })
+      .join("");
+    return `<section class="card" style="margin-bottom:18px"><div class="cardhead"><h3>목소리 비교 (?voicelab)</h3><span class="tag yellow">임시 · 학생 화면엔 안 보임</span></div><p class="subtle">버튼을 눌러 세 가지를 들어 보고 골라 주세요. Azure 음성이라 Netlify 주소(미리보기·main)에서만 소리가 나요.</p>${rows}</section>`;
+  }
+  async function labPlay(voice, lab, text) {
+    stopSpeech();
+    try {
+      const r = await fetch(
+        `/api/tts?v=${TTS_VERSION}&voice=${encodeURIComponent(voice)}&speed=normal&lab=${lab}&text=${encodeURIComponent(text)}`,
+      );
+      if (!r.ok || !(r.headers.get("content-type") || "").startsWith("audio/")) throw 0;
+      const url = URL.createObjectURL(await r.blob());
+      ttsAudio.src = url;
+      await ttsAudio.play();
+    } catch {
+      toast("이 설정으로는 소리를 만들지 못했어요. (말투 설정이 막혀 있을 수 있어요)");
+    }
+  }
   function curriculum() {
-    return `<section class="learning-page story-shorts"><div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
+    return `<section class="learning-page story-shorts">${voiceLabHTML()}<div class="storybook-pagehead"><span class="paper-tab coral">${icon("play", 18)} SHORTS GARDEN</span><h1>짧은 장면 속으로!</h1><p>듣고, 따라 하고, 나의 대사로 말해요.</p><span class="doodle-spark">✦</span></div><section class="shorts-paper">${shorts()}</section><button class="story-backlink" data-act="nav" data-to="home">${icon("map", 17)} 발음 캠퍼스로 돌아가기</button></section>`;
   }
   // 조음 그림 파일(public/articulation/*.png)은 배경이 순수한 흰색이라 크림색 상자 위에서
   // 흰 네모가 드러난다. 파일은 그대로 두고 화면에서 흰색이 배경에 녹아들게 한다(multiply).
@@ -826,7 +880,7 @@
   // 기기 음성(speechSynthesis)으로 자동으로 바꿔 읽는다. 로컬처럼 키가 없으면 바로 기기 음성을 쓴다.
   // voice: "default" 또는 쇼츠 등장인물 역할(clips[].talk.voice). 목소리 이름은 서버가 정한다.
   // 목소리나 속도를 바꾸면 TTS_VERSION을 올린다 (저장해 둔 옛 소리를 쓰지 않게).
-  const TTS_VERSION = 1;
+  const TTS_VERSION = 2; // 12/5: 바리스타 Jenny, 등장인물 감속 없음
   const ttsAudio = new Audio();
   ttsAudio.preload = "none";
   const ttsCache = new Map(); // 주소 → 받아 둔 소리 (같은 문장을 다시 누르면 바로 재생)
@@ -1864,7 +1918,13 @@
     if (!modal || working?.type !== "clip") return;
     modal.innerHTML = clipModalHTML(clips[working.clip]);
     if (blob && $("#audioArea")) attachRecording();
-    if (focusNow) $("#talkNow")?.scrollIntoView({ block: "nearest" });
+    // 턴이 넘어가면 새 말풍선이 보이는 만큼만 부드럽게 내린다 (12/5).
+    // 예전에는 아래 녹음 칸까지 내려가서 위쪽 대화 흐름이 가려졌다.
+    if (focusNow)
+      $(".chatlog .speechbubble:last-child")?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
   }
   function clipModalHTML(c) {
     const p = working.phase;
@@ -2061,11 +2121,12 @@
       return `${stage}<div id="talkNow" class="notebox talkpoint">${icon("check", 14)} 대화를 끝까지 마쳤어요. 되돌아보기에서 내가 말한 문장을 다시 살펴봐요.</div>`;
     const turn = T.turns[w.turn];
     const point = `<div class="notebox talkpoint"><strong>${w.turn + 1} / ${T.turns.length}턴 발음 포인트</strong><ul>${turn.point.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+    const hint = turn.hint ? `<p class="talkhint">${icon("info", 14)} ${esc(turn.hint)}</p>` : "";
     let action = talkSpeakHTML(T, turn.line);
     if (w.sub === "judging")
       action = `<p class="subtle" style="text-align:center" aria-live="polite">${esc(T.who)}가 듣고 있어요…</p>`;
     if (w.sub === "self") action = talkSelfHTML(T);
-    return `${stage}<div id="talkNow">${point}${action}</div>`;
+    return `${stage}<div id="talkNow">${hint}${point}${action}</div>`;
   }
   function talkSpeakHTML(T, opt) {
     return `<div class="recordzone talkrecord">${working.asked ? `<p class="talkask">${esc(T.who)}가 잘 못 알아들었어요. 같은 문장을 한 번 더, 또박또박 말해 봐요.</p>` : ""}<span class="tag green">이번에 말할 문장</span><div class="modeltext" style="margin:8px 0 6px">${esc(opt.text)}</div><button class="textbtn" data-act="speak" data-text="${esc(opt.text)}">${icon("speaker", 14)} 이 문장 들어 보기</button><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 누르고 말한 뒤, 다시 눌러 멈춰요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow" style="justify-content:center"><button class="primary" id="talkSend" data-act="talkSend" ${blob ? "" : "disabled"}>이렇게 말하기 ${icon("arrow", 14)}</button></div><button class="textbtn talknomic" data-act="talkNoMic">마이크가 안 되나요? 녹음 없이 소리 내어 말했어요</button></div>`;
@@ -2244,6 +2305,9 @@
       case "record":
         toggleRecord();
         break;
+      case "labPlay":
+        labPlay(target.dataset.voice, target.dataset.lab, target.dataset.text);
+        break;
       case "analyze":
         analyze();
         break;
@@ -2294,6 +2358,7 @@
         working.phase = step;
         if (step === 1 && !working.started) {
           startTalk();
+          $(".modal")?.scrollTo(0, 0); // ②대화하기는 맨 위(장면 그림)부터 시작
           break;
         }
         if (step === 2) prepareReview();
@@ -2341,6 +2406,7 @@
         if (recording) stopRecord();
         stopSpeech();
         startTalk();
+        $(".modal")?.scrollTo(0, 0);
         break;
       case "reviewPick":
         if (working?.type !== "clip") break;
