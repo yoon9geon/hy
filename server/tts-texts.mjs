@@ -68,6 +68,7 @@ export default {
     "eleven",
     "english stories with sema",
     "enjoy",
+    "explainrow explainrow btn",
     "f",
     "fan",
     "feel fill",
