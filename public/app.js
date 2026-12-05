@@ -629,7 +629,7 @@
       })
       .join(
         "",
-      )}</div><p class="weekdays-legend"><span><b class="legend-dot">·</b> 오늘</span><span><b class="legend-dot done">${icon("check", 10)}</b> 출석</span></p>`;
+      )}</div><p class="weekdays-legend"><span><b class="legend-dot"></b> 오늘</span><span><b class="legend-check">${icon("check", 12)}</b> 출석한 날</span></p>`;
   }
   function rightColumn() {
     let checked = state.checkins.includes(today());

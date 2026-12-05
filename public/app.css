@@ -4402,7 +4402,7 @@ select:focus {
   background: #dce7ca;
   color: #8ba074;
 }
-/* 요일 칸 아래 짧은 설명: · = 오늘(아직 출석 전), ✓ = 출석한 날 */
+/* 요일 칸 아래 짧은 설명: 초록 동그라미 = 오늘, ✓ = 출석한 날 (색은 오늘, ✓는 출석) */
 .weekdays-legend {
   display: flex;
   justify-content: center;
@@ -4426,9 +4426,10 @@ select:focus {
   color: #8ba074;
   font-size: 10px;
 }
-.legend-dot.done {
-  background: #f0ead5;
-  color: #8e9d7c;
+.legend-check {
+  display: inline-grid;
+  place-items: center;
+  color: #8ba074;
 }
 /* 알림창에서 누를 수 있는 줄 */
 .explainrow-btn {

@@ -132,7 +132,6 @@ export default {
     "least list",
     "leave live",
     "led",
-    "legend dot done",
     "let it go",
     "let's go together",
     "let's work together",
