@@ -5649,3 +5649,18 @@ select:focus {
     font-size: 11px;
   }
 }
+/* 12/5 ② 원리 이해하기: seat 글씨 칸과 조음 그림 칸을 같은 종이 카드로 (그림 파일은 그대로) */
+.modeltext.paper-card,
+.principle-figure .modelbox {
+  background: #fffaf0;
+  border: 1.5px solid #e5d8bc;
+  border-radius: 16px 13px 17px 12px;
+  box-shadow: 2px 3px 0 #e8dcc34d;
+}
+/* 12/5 ③ 녹음·비교: 다음에 할 일 버튼 */
+.next-nudge {
+  width: 100%;
+  margin-top: 14px;
+  justify-content: center;
+  gap: 8px;
+}
