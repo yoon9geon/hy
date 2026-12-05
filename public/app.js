@@ -999,7 +999,7 @@
     const divider =
       '<hr style="border:0;border-top:1.5px dashed #e5d8bc;margin:18px 4px" aria-hidden="true">';
     const sayAgain = `<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}" style="margin-top:10px">${icon("speaker", 18)} 다시 듣고 천천히 따라 말하기</button>`;
-    return `<div class="explainrows">${row(0)}</div>${divider}<div style="margin:0 0 12px">${figure}</div><div class="explainrows">${row(1)}</div>${divider}<div class="explainrows">${row(2)}</div>${sayAgain}`;
+    return `<div class="explainrows">${row(0)}</div>${divider}<div class="principle-figure" style="margin:0 0 12px">${figure}</div><div class="explainrows">${row(1)}</div>${divider}<div class="explainrows">${row(2)}</div>${sayAgain}`;
   }
   function lessonModal() {
     const l = practiceObject();
@@ -1015,7 +1015,7 @@
       body = `<div class="lessonheading"><span class="tag">${l.tag} · ${l.time}분</span><h3>${l.title}</h3><p>${l.description}</p></div>${l.id === 1 ? '<div class="modeltext">두 소리의 차이에 귀 기울여요.<small>모델 음성을 듣고 어느 쪽으로 들리는지 골라 보세요.</small></div>' : [2, 3, 4, 5, 6].includes(l.id) ? `<div class="modeltext">${esc(l.sample)}<small>표시 없이 먼저 들어 보세요. 어떻게 들리는지 귀 기울여요.</small></div>` : `<div class="modeltext">${l.marked}</div>`}<button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}<div class="quiz"><h4>${l.question}</h4><div class="choices">${l.choices.map((c, i) => `<button class="choice ${working.quiz === i ? "selected" : ""} ${working.correct && working.quiz === i ? "correct" : ""}" data-act="answer" data-option="${i}" aria-pressed="${working.quiz === i}">${esc(c)}</button>`).join("")}</div><div class="feedbackline ${working.quiz === null ? "" : working.correct ? "ok" : "warn"}">${working.quiz === null ? "소리를 들은 뒤 선택해보세요." : working.correct ? icon("check", 14) + " " + l.answer : "한 번 더 모델 음성을 듣고 비교해볼까요?"}</div></div>`;
     }
     if (working.step === 1) {
-      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext">${l.marked}</div>${listenButtons(l)}<p class="subtle" style="margin:-12px 0 16px;text-align:center;font-size:12px">소리가 안 들리면 무음 모드를 꺼 주세요.</p>${principleSteps(l)}`;
+      body = `<div class="lessonheading"><span class="tag">NOTICE THE DIFFERENCE</span><h3>한 가지씩, 원리를 발견해요.</h3><p>표시를 따라 소리의 차이를 눈으로 확인해보세요.</p></div><div class="modeltext paper-card">${l.marked}</div>${listenButtons(l)}<p class="subtle" style="margin:-12px 0 16px;text-align:center;font-size:12px">소리가 안 들리면 무음 모드를 꺼 주세요.</p>${principleSteps(l)}`;
     }
     if (working.step === 2) {
       body = `<div class="lessonheading"><span class="tag">RECORD & COMPARE</span><h3>이번에는 나의 목소리로.</h3><p>아래 단어나 문장을 녹음하고, 모델 음성과 비교해보세요.</p></div><div class="modeltext">${l.marked}</div><button class="soundbtn full" data-act="speak" data-text="${esc(l.sample)}">${icon("speaker", 18)} 모델 음성 듣기</button>${muteHint}${recordUI(l)}<div id="analysisArea">${working.assessment ? assessmentHTML(working.assessment) : ""}</div>${teacherForLesson(l.id)}`;
@@ -1048,7 +1048,16 @@
           : "Can we meet on Saturday instead?";
   }
   function recordUI() {
-    return `<div class="recordzone"><span class="tag">${assessAvailable ? "자동 분석 연결됨" : "녹음 · 직접 비교"}</span><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 눌러 녹음을 시작해요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow"><button class="textbtn" id="analyzeButton" data-act="analyze" ${!blob || !assessAvailable ? "disabled" : ""}>${icon("spark", 14)} 자동 발음 분석</button><button class="textbtn" data-act="feedbackExample">${icon("info", 14)} 피드백 구성 예시</button></div><p class="modehint">${assessAvailable ? "분석 요청 시 녹음이 Azure Speech로 전달돼요." : "자동 평가는 아직 연결 전이에요. 녹음·재생과 모델 비교는 바로 사용할 수 있어요."}</p></div>`;
+    return `<div class="recordzone"><span class="tag">${assessAvailable ? "자동 분석 연결됨" : "녹음 · 직접 비교"}</span><button class="micbutton ${recording ? "recording" : ""}" data-act="record" aria-label="${recording ? "녹음 멈추기" : "녹음 시작하기"}">${icon(recording ? "close" : "mic", 28)}</button><div class="recordstatus" id="recordStatus">${recording ? "녹음 중 · " + seconds + "초" : "마이크를 눌러 녹음을 시작해요"}</div><div class="waves ${recording ? "live" : ""}" id="waves">${Array.from({ length: 19 }, () => "<i></i>").join("")}</div><div class="audioarea" id="audioArea"></div><div class="smallrow"><button class="textbtn" id="analyzeButton" data-act="analyze" ${!blob || !assessAvailable ? "disabled" : ""}>${icon("spark", 14)} 자동 발음 분석</button><button class="textbtn" data-act="feedbackExample">${icon("info", 14)} 피드백 구성 예시</button></div><p class="modehint">${assessAvailable ? "분석 요청 시 녹음이 Azure Speech로 전달돼요." : "자동 평가는 아직 연결 전이에요. 녹음·재생과 모델 비교는 바로 사용할 수 있어요."}</p><div id="nextStep">${nextStepHTML()}</div></div>`;
+  }
+  // 다음에 할 일 안내 (12/5): 녹음이 끝났고 아직 이 녹음을 분석하지 않았으면 [발음 분석을 해 볼까요?].
+  // 기존 [자동 발음 분석] 버튼과 같은 동작이다. 분석이 끝나면 결과 아래에 [다시 녹음해 볼까요?]가 나온다.
+  function nextStepHTML() {
+    if (!blob || recording || !assessAvailable || working?.assessedBlob === blob) return "";
+    return `<button class="primary next-nudge" data-act="analyze">${icon("spark", 16)} 발음 분석을 해 볼까요?</button>`;
+  }
+  function updateNextStep() {
+    if ($("#nextStep")) $("#nextStep").innerHTML = nextStepHTML();
   }
   async function toggleRecord() {
     if (recording) {
@@ -1095,6 +1104,7 @@
       }
       $("#waves")?.classList.add("live");
       $("#recordStatus").textContent = "녹음 중 · 0초";
+      updateNextStep();
       recordTimer = setInterval(() => {
         seconds++;
         if ($("#recordStatus")) $("#recordStatus").textContent = "녹음 중 · " + seconds + "초";
@@ -1131,6 +1141,7 @@
       icon("download", 13) +
       " 내 녹음 다운로드</button>";
     if ($("#analyzeButton")) $("#analyzeButton").disabled = !assessAvailable;
+    updateNextStep();
   }
   async function toWav(input) {
     audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -1175,6 +1186,11 @@
     const button = $("#analyzeButton");
     button.disabled = true;
     button.textContent = "분석 중…";
+    const nudge = $("#nextStep .next-nudge");
+    if (nudge) {
+      nudge.disabled = true;
+      nudge.textContent = "분석 중…";
+    }
     const current = working;
     const sample = practiceObject().sample;
     try {
@@ -1202,9 +1218,11 @@
             : null;
       working.assessmentFor = sample;
       working.assessment = data;
+      working.assessedBlob = blob;
       if (working.type === "lesson" && data.metrics) rememberAssessment(sample, data);
       working.feedback = data.metrics ? { state: "loading" } : null;
       $("#analysisArea").innerHTML = assessmentHTML(data);
+      updateNextStep();
       if (data.metrics) requestFeedback(current, data);
     } catch (e) {
       toast(
@@ -1217,6 +1235,7 @@
         button.disabled = false;
         button.innerHTML = icon("spark", 14) + " 자동 발음 분석";
       }
+      updateNextStep(); // 실패하면 [발음 분석을 해 볼까요?]가 다시 눌리게
     }
   }
   // 단원 재도전 비교용: 문장마다 가장 최근 결과 1개를 이 브라우저에만 저장한다(서버로 보내지 않음).
@@ -1261,7 +1280,7 @@
     const change = working?.prevAssessment
       ? changeLineHTML(working.prevAssessment, data, changeTarget(practiceLessonId()))
       : "";
-    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div>${change}<div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>${resultVisualHTML(data)}<div id="feedbackArea">${feedbackHTML()}</div>`;
+    return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>자동 발음 분석 결과</h3><span class="tag">Azure Speech</span></div>${change}<div class="metricgrid">${metrics.map(([label, val]) => `<div class="metric"><strong>${Math.round(val)}</strong><small>${label} / 100</small></div>`).join("")}${singleWordNote}</div><div class="resultwords">${(data.words || []).map((w) => (w.errorType === "Insertion" ? `<span class="wordresult" style="opacity:.6">+${esc(w.word)} 덧붙음</span>` : w.errorType === "Omission" ? `<span class="wordresult low">${esc(w.word)} 안 들림</span>` : `<span class="wordresult ${Number.isFinite(w.accuracy) && w.accuracy < 70 ? "low" : ""}">${esc(w.word)} ${Number.isFinite(w.accuracy) ? Math.round(w.accuracy) : ""}</span>`)).join("")}</div><p class="subtle">자동 분석은 참고 자료예요. 낮게 표시된 구간은 모델과 다시 비교하고, 교사에게 확인해보세요. 점수만으로 의사소통 능력을 판단하지 않아요.</p></section>${resultVisualHTML(data)}<div id="feedbackArea">${feedbackHTML()}</div><button class="secondary next-nudge retry-nudge" data-act="retryRecord">${icon("mic", 16)} 다시 녹음해 볼까요?</button>`;
   }
   // ── 결과 그림 (PR C2) ──────────────────────────────────────
   // Azure 숫자만으로 그린다. AI가 실패해도 점수 카드와 함께 바로 보인다.
@@ -1283,12 +1302,16 @@
       .replace(/[^a-z']/g, "");
   const visChip = (style, html) =>
     `<span style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:10px;font-size:13px;line-height:1.3;${style}">${html}</span>`;
-  const visLegend = (items) =>
-    `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11px;color:#7d6d55">${items.map(([style, label]) => `<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;${style}"></span>${label}</span>`).join("")}</div>`;
-  const visOkLow = visLegend([
-    [visStyle.ok, "알아듣기 쉬움"],
-    [visStyle.low, "조금 더 분명하게"],
-  ]);
+  const visLegend = (items, prefix = "") =>
+    `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:11px;color:#7d6d55">${prefix ? `<span>${prefix}</span>` : ""}${items.map(([style, label]) => `<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;${style}"></span>${label}</span>`).join("")}</div>`;
+  // 점수 칸 바로 아래에 둔다. 칸 색의 뜻이라는 걸 앞에 적는다.
+  const visOkLow = visLegend(
+    [
+      [visStyle.ok, "알아듣기 쉬움"],
+      [visStyle.low, "조금 더 분명하게"],
+    ],
+    "위 점수 칸 색:",
+  );
   const visNote = (text, tone = "low") =>
     `<p style="margin:10px 0 0;font-size:13px;padding:8px 10px;border-radius:10px;${tone === "low" ? "background:#f9e2d9;color:#8f3d28" : "background:#eef1e2;color:#4c5f40"}">${text}</p>`;
 
@@ -1343,20 +1366,25 @@
       const bars = top
         .map(
           (h) =>
-            `<div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:38px">/${esc(visIpa(h.phoneme))}/</span><span style="flex:1;height:10px;border-radius:5px;background:#efe7d0;overflow:hidden"><span style="display:block;height:10px;width:${Math.max(0, Math.min(100, Math.round(h.score)))}%;background:${h.phoneme === target.phoneme ? "#8fa77e" : "#d98a72"}"></span></span><span style="width:26px;text-align:right">${Math.round(h.score)}</span></div>`,
+            `<div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="width:38px">/${esc(visIpa(h.phoneme))}/</span><span style="flex:1;height:10px;border-radius:5px;background:#efe7d0;overflow:hidden"><span style="display:block;height:10px;width:${Math.max(0, Math.min(100, Math.round(h.score)))}%;background:${h.phoneme === target.phoneme ? "#8fa77e" : "#d98a72"}"></span></span></div>`,
         )
         .join("");
+      // 숫자는 위쪽 점수 칸과 헷갈려서 막대만 보여 준다 (12/5). 문장은 쉬운 말로.
+      const word = esc(w.word),
+        tip = "입꼬리를 옆으로 당기고 조금 길게!";
       let line = "";
       if (first && first.phoneme !== target.phoneme) {
         const gap = Math.round(first.score - (own?.score ?? 0));
+        const other = visIpa(first.phoneme);
+        const like = other === "ɪ" ? "sit의 /ɪ/" : `/${esc(other)}/ 소리`;
         line =
           gap >= 10
-            ? `/iː/ 자리에서 /${esc(visIpa(first.phoneme))}/ 소리에 더 가깝게 들렸어요.`
-            : `/iː/ 자리의 소리가 /${esc(visIpa(first.phoneme))}/ 소리와 잘 구별되지 않았어요.`;
-      } else line = "/iː/ 소리로 잘 들렸어요.";
-      heard = `<div style="margin-top:12px;padding:10px;border-radius:12px;background:#fbf8ea;border:1px solid #e5dcc2;display:flex;flex-direction:column;gap:6px"><p style="margin:0;font-size:13px;font-weight:600">/iː/ 자리에서 들린 소리</p>${bars}<p style="margin:0;font-size:12px;color:#7d6d55">${line}</p></div>`;
+            ? `${word}의 /iː/가 ${like}처럼 들렸어요. ${tip}`
+            : `${word}의 /iː/가 ${like}와 잘 구별되지 않았어요. ${tip}`;
+      } else line = `${word}의 /iː/가 잘 들렸어요!`;
+      heard = `<div style="margin-top:12px;padding:10px;border-radius:12px;background:#fbf8ea;border:1px solid #e5dcc2;display:flex;flex-direction:column;gap:6px"><p style="margin:0;font-size:13px;font-weight:600">/iː/ 자리에서 들린 소리</p><p style="margin:0;font-size:11px;color:#7d6d55">막대가 길수록 그 소리에 더 가깝게 들렸다는 뜻이에요.</p>${bars}<p style="margin:0;font-size:12px;color:#7d6d55">${line}</p></div>`;
     }
-    return `<p class="subtle" style="margin:0 0 8px">${esc(w.word)} 단어의 소리별 점수예요. 끝소리 /t/ 같은 파열음은 약하게 내도 괜찮아서 점수를 표시하지 않아요.</p><div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>${heard}${visOkLow}`;
+    return `<p class="subtle" style="margin:0 0 8px">${esc(w.word)} 단어의 소리별 점수예요. 끝소리 /t/ 같은 파열음은 약하게 내도 괜찮아서 점수를 표시하지 않아요.</p><div style="display:flex;flex-wrap:wrap;gap:6px">${chips}</div>${visOkLow}${heard}`;
   }
 
   function visSyllables(data, lesson) {
@@ -2243,6 +2271,10 @@
         break;
       case "record":
         toggleRecord();
+        break;
+      case "retryRecord":
+        $(".micbutton")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (!recording) toggleRecord();
         break;
       case "analyze":
         analyze();
