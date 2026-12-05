@@ -1374,6 +1374,16 @@ body:has(.modalback) #toast {
   align-items: center;
   gap: 6px;
 }
+/* 12/5 교사 노트: 단원 고르기 아래 AI 초안 버튼 */
+.teacher-draft {
+  margin-top: 10px;
+}
+.teacher-draft .ai-note-btn {
+  margin-top: 0;
+}
+.teacher-draft .modehint {
+  margin-top: 6px;
+}
 /* 단원 ③ 아래: 교사 노트로 가는 버튼 */
 .notebox-go {
   margin-top: 10px;

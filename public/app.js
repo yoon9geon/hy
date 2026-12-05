@@ -511,6 +511,7 @@
     listenDays: [],
     reminders: true,
     lastAssess: {},
+    aiFeedback: {}, // 단원별 가장 최근 AI 피드백 (교사 노트 초안용, 이 브라우저에만)
     notifSeen: "",
   };
   let saved;
@@ -525,6 +526,10 @@
   state.lastAssess =
     state.lastAssess && typeof state.lastAssess === "object" && !Array.isArray(state.lastAssess)
       ? state.lastAssess
+      : {};
+  state.aiFeedback =
+    state.aiFeedback && typeof state.aiFeedback === "object" && !Array.isArray(state.aiFeedback)
+      ? state.aiFeedback
       : {};
   let view = location.hash.slice(1) || "home",
     ipaFilter = "전체",
@@ -720,9 +725,17 @@
     ].sort((a, b) => b.xp - a.xp);
     return `<section class="league-page"><div class="storybook-pagehead"><span class="paper-tab honey">${icon("trophy", 18)} LITTLE ACHIEVEMENTS</span><h1>함께 자라는 별빛 리그</h1><p>작은 연습이 모여 반짝이는 별이 돼요.</p><span class="doodle-spark">✧</span></div><div class="league-badges" aria-label="리그 단계"><span class="shield bronze">${icon("star", 25)}</span><span class="shield silver">${icon("star", 29)}</span><span class="shield current-shield">${icon("trophy", 42)}</span><span class="shield emerald">${icon("star", 29)}</span><span class="shield future">${icon("star", 25)}</span></div><div class="league-title"><h2>새싹 리그</h2><span class="tag">시연용 샘플 리그</span></div><section class="card league-board"><div class="board-caption"><span>이번 여정의 참가자</span><span>활동 포인트</span></div>${people.map((p, i) => `<div class="leader ${p.mine ? "mine" : ""}"><span class="rank">${i + 1}</span><span class="lion-avatar"><img src="./hy-logo.jpeg" alt=""></span><span class="person">${esc(p.name)} ${p.mine ? `<span class="tag">나</span><button class="league-rename" data-act="settings" data-focus="name" aria-label="리그에 보이는 내 이름 바꾸기">${icon("edit", 12)} 이름 바꾸기</button>` : ""}<small>${p.mine ? "이 브라우저의 학습 기록" : "샘플 참가자"}</small></span><strong>${p.xp}<small> P</small></strong></div>`).join("")}</section><p class="league-note">참가자는 시연용 예시예요. 내 포인트는 실제 학습 참여 기록이며 발음 점수가 아니에요.</p><button class="textbtn points-help" data-act="rewards">포인트는 어떻게 모으나요? ${icon("info", 15)}</button></section>`;
   }
-  // 교사 노트: 단원을 골라 관찰 → 고치는 방법 → 다음 연습을 남기면, 그 단원 ③녹음·비교 화면 아래에 보인다.
+  // 교사 노트 (12/5 개념 정리): 교사가 단원을 골라 관찰한 부분 → 이유와 수정 방법 → 다음 연습을 써서
+  // 저장하면, 그 노트가 학생의 그 단원 ③녹음·비교 화면에 보인다. 교사가 쓰고 학생은 받아 본다.
+  // 입구는 학습 기록 → [교사 노트] 하나. AI 초안은 이 화면 안에서만 만든다 (AI가 생성 → 교사가 보완).
+  let teacherLesson = 1;
+  function teacherDraftHTML(id) {
+    const f = state.aiFeedback[id];
+    if (!f) return "";
+    return `<div class="teacher-draft"><button class="outlinebtn ai-note-btn" type="button" data-act="noteDraft">${icon("spark", 14)} 학생의 최근 분석으로 초안 만들기</button><p class="modehint">최근 분석 ${esc(f.date)}${f.sentence ? ` · ${esc(f.sentence)}` : ""}. AI가 세 칸을 미리 채우면 선생님이 읽고 고쳐서 저장해요.</p></div>`;
+  }
   function teacher() {
-    return `<section class="teacher-page"><div class="storybook-pagehead"><span class="paper-tab">${icon("edit", 18)} TEACHER'S NOTE</span><h1>교사 노트</h1><p>선생님이 되어 친구의 발음에 한 줄 피드백을 남겨요.<br>남긴 노트는 그 단원의 ③ 녹음 · 비교 화면에 보여요.</p><span class="doodle-spark">✎</span></div><div class="teachergrid"><form class="card paper-card" id="teacherForm"><span class="tag">교사 역할 체험</span><label class="field" for="noteLesson">어느 단원인가요?</label><select id="noteLesson">${lessons.map((l) => `<option value="${l.id}">${l.id}단계. ${l.title}</option>`).join("")}</select><label class="field" for="noteWhere">① 어디서 알아듣기 어려웠나요?</label><textarea id="noteWhere" required maxlength="500" placeholder="예: pick it up을 단어마다 끊어서 말했어요."></textarea><label class="field" for="noteHow">② 왜 그렇게 들렸고, 어떻게 고칠까요?</label><textarea id="noteHow" required maxlength="500" placeholder="예: pick_it 구간을 느리게 이어 말한 뒤 모델과 비교해보세요."></textarea><label class="field" for="noteNext">③ 다음에 연습할 문장</label><input class="input" id="noteNext" required maxlength="200" placeholder="예: Can you pick it up?"><button class="primary" type="submit" style="margin-top:19px">노트 저장 ${icon("check", 15)}</button><p class="modehint">실제 교사 계정이 아닌 역할 체험이에요. 노트는 이 브라우저에만 저장돼요.</p></form><section class="card paper-card"><div class="cardhead"><h2>저장한 교사 노트</h2><span class="tag">${state.notes.length}개</span></div>${
+    return `<section class="teacher-page"><div class="storybook-pagehead"><span class="paper-tab">${icon("edit", 18)} TEACHER'S NOTE</span><h1>교사 노트</h1><p>선생님이 단원을 골라 관찰한 점과 고치는 방법을 남겨요.<br>저장한 노트는 학생의 그 단원 ③ 녹음 · 비교 화면에 보여요.</p><span class="doodle-spark">✎</span></div><div class="teachergrid"><form class="card paper-card" id="teacherForm"><span class="tag">선생님용</span><label class="field" for="noteLesson">어느 단원인가요?</label><select id="noteLesson">${lessons.map((l) => `<option value="${l.id}" ${l.id === teacherLesson ? "selected" : ""}>${l.id}단계. ${l.title}</option>`).join("")}</select><div id="teacherDraft">${teacherDraftHTML(teacherLesson)}</div><label class="field" for="noteWhere">① 어디서 알아듣기 어려웠나요?</label><textarea id="noteWhere" required maxlength="500" placeholder="예: pick it up을 단어마다 끊어서 말했어요."></textarea><label class="field" for="noteHow">② 왜 그렇게 들렸고, 어떻게 고칠까요?</label><textarea id="noteHow" required maxlength="500" placeholder="예: pick_it 구간을 느리게 이어 말한 뒤 모델과 비교해보세요."></textarea><label class="field" for="noteNext">③ 다음에 연습할 문장</label><input class="input" id="noteNext" required maxlength="200" placeholder="예: Can you pick it up?"><button class="primary" type="submit" style="margin-top:19px">노트 저장 ${icon("check", 15)}</button><p class="modehint">시연용이라 교사 계정 없이 이 브라우저에만 저장돼요.</p></form><section class="card paper-card"><div class="cardhead"><h2>저장한 교사 노트</h2><span class="tag">${state.notes.length}개</span></div>${
       state.notes.length
         ? state.notes
             .slice()
@@ -1036,7 +1049,7 @@
     let n = state.notes.filter((n) => n.lesson === id).at(-1);
     return n
       ? `<div class="notebox"><strong>교사 노트</strong><p>${esc(n.where)}</p><p>${esc(n.how)}</p><p>다음 연습: ${esc(n.next)}</p></div>`
-      : `<div class="notebox">아직 이 단원의 교사 노트가 없어요. 교사 역할로 이 단원에 한 줄 피드백을 남겨 볼 수 있어요.<br><button class="outlinebtn notebox-go" data-act="nav" data-to="teacher" data-lesson="${Number(id)}">${icon("edit", 14)} 교사 노트 쓰러 가기</button></div>`;
+      : `<div class="notebox">아직 선생님 노트가 없어요. 선생님이 이 단원에 노트를 남기면 여기에 보여요.</div>`;
   }
   function personalSentence(l) {
     if (l.id !== 6) return l.apply;
@@ -1750,6 +1763,17 @@
     } finally {
       clearTimeout(timer);
     }
+    // 교사 노트 초안용으로 단원별 가장 최근 AI 피드백만 이 브라우저에 남긴다.
+    if (result.state === "done") {
+      state.aiFeedback[lessonId] = {
+        location: result.location || "",
+        reasonAndFix: result.reasonAndFix || "",
+        practice: (result.practice || []).slice(0, 2),
+        sentence: current.assessmentFor || "",
+        date: today(),
+      };
+      save();
+    }
     // 그사이 다시 녹음해서 분석했다면 이 답은 버린다.
     if (current.assessment !== data) return;
     current.feedback = result;
@@ -1777,7 +1801,7 @@
     if (f.state === "loading")
       return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>AI 피드백</h3><span class="tag">작성 중</span></div><p class="subtle">피드백을 작성하고 있어요…</p></section>`;
     if (f.state === "done")
-      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>${f.pickReason ? `<p class="subtle" style="margin-top:8px">이 문장을 고른 이유: ${esc(f.pickReason)}</p>` : ""}`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p><button class="outlinebtn ai-note-btn" data-act="noteFromAI">${icon("edit", 14)} 이 결과로 교사 노트 쓰기</button></section>`;
+      return `<section class="card" style="margin-top:16px" aria-live="polite"><div class="cardhead"><h3>${icon("spark", 16)} AI 피드백</h3><span class="tag">참고용</span></div><p class="notebox" style="margin:0 0 12px">잘한 점 · ${esc(f.strength)}</p><div class="explainrows">${feedbackRow(1, f.good ? "잘된 부분" : "수정할 위치", `<p>${esc(f.location)}</p>`)}${feedbackRow(2, f.good ? "이렇게 유지해요" : "왜 그렇게 들렸는지와 고치는 방법", `<p>${esc(f.reasonAndFix)}</p>`)}${feedbackRow(3, f.good ? "한 단계 더 연습" : "다시 연습", `<div class="smallrow" style="justify-content:flex-start">${f.practice.map((t) => `<button class="secondary" data-act="speak" data-text="${esc(t)}">${icon("speaker", 15)} ${esc(t)}</button>`).join("")}</div>${f.pickReason ? `<p class="subtle" style="margin-top:8px">이 문장을 고른 이유: ${esc(f.pickReason)}</p>` : ""}`)}</div><p class="subtle">AI가 위 분석 결과를 바탕으로 쓴 참고 의견이에요. 기준은 듣는 사람이 알아듣기 쉬운지예요.</p></section>`;
     const l = practiceObject();
     return `<section class="card" style="margin-top:16px"><div class="cardhead"><h3>연습 안내</h3><span class="tag yellow">기본 안내</span></div><p class="subtle">지금은 AI 피드백을 불러오지 못했어요. 위 결과에서 낮게 표시된 곳을 보고 연습해요.${f.reason ? `<br><small>원인: ${esc(feedbackReasons[f.reason] || "알 수 없음")}</small>` : ""}</p><div class="explainrows">${feedbackRow(1, "수정할 위치", "<p>낮게 표시된 단어를 모델 음성과 비교해요.</p>")}${feedbackRow(2, "이유와 방법", `<p>${esc(l.guide[1] || l.guide[0])}</p>`)}${feedbackRow(3, "다시 연습", "<p>모델을 한 번 더 듣고 느리게 말한 뒤 다시 녹음해요.</p>")}</div></section>`;
   }
@@ -2176,12 +2200,6 @@
     switch (a) {
       case "nav":
         if ($(".modal")) closeModal();
-        // 단원 ③의 [교사 노트 쓰러 가기]: 교사 노트 화면에서 그 단원을 미리 골라 둔다.
-        if (target.dataset.lesson) {
-          go(target.dataset.to);
-          if ($("#noteLesson")) $("#noteLesson").value = target.dataset.lesson;
-          break;
-        }
         go(target.dataset.to);
         break;
       case "lesson":
@@ -2285,20 +2303,15 @@
       case "analyze":
         analyze();
         break;
-      // AI 피드백 카드의 [이 결과로 교사 노트 쓰기]: 교사 노트를 열고 세 칸을 AI 피드백으로 미리 채운다.
-      // 교사가 읽고 고친 뒤 [노트 저장]을 눌러야 저장된다. (AI 피드백을 만드는 코드는 그대로)
-      case "noteFromAI": {
-        const f = working?.feedback,
-          lesson = practiceLessonId(working);
-        if (f?.state !== "done" || !lesson) break;
-        if ($(".modal")) closeModal();
-        go("teacher");
-        $("#noteLesson").value = String(lesson);
-        $("#noteWhere").value = f.location || "";
-        $("#noteHow").value = f.reasonAndFix || "";
-        $("#noteNext").value = (f.practice || []).slice(0, 2).join(" / ");
+      // 교사 노트의 [학생의 최근 분석으로 초안 만들기]: 그 단원의 최근 AI 피드백으로 세 칸을 미리 채운다.
+      case "noteDraft": {
+        const f = state.aiFeedback[teacherLesson];
+        if (!f || !$("#noteWhere")) break;
+        $("#noteWhere").value = f.location;
+        $("#noteHow").value = f.reasonAndFix;
+        $("#noteNext").value = f.practice.join(" / ");
         $("#noteWhere").focus();
-        toast("AI 피드백으로 세 칸을 채웠어요. 읽고 고친 뒤 [노트 저장]을 눌러 주세요.");
+        toast("AI 초안으로 세 칸을 채웠어요. 읽고 고친 뒤 [노트 저장]을 눌러 주세요.");
         break;
       }
       case "feedbackExample":
@@ -2426,6 +2439,7 @@
             listenDays: [],
             interests: ["일상", "음식"],
             lastAssess: {},
+            aiFeedback: {},
           };
           save();
           closeModal();
@@ -2437,6 +2451,11 @@
   });
   document.addEventListener("change", (e) => {
     if (e.target.id === "reviewed" && working) working.reviewed = e.target.checked;
+    // 교사 노트: 단원을 바꾸면 그 단원에 최근 AI 피드백이 있을 때만 초안 버튼을 보여 준다.
+    if (e.target.id === "noteLesson") {
+      teacherLesson = Number(e.target.value);
+      $("#teacherDraft").innerHTML = teacherDraftHTML(teacherLesson);
+    }
   });
   document.addEventListener("input", (e) => {
     if (e.target.id === "rotation") {
