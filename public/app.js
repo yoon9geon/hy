@@ -2314,9 +2314,6 @@
       case "record":
         toggleRecord();
         break;
-      case "labPlay":
-        labPlay(target.dataset.voice, target.dataset.lab, target.dataset.text);
-        break;
       case "analyze":
         analyze();
         break;
@@ -2375,6 +2372,9 @@
         $(".modal")?.scrollTo(0, 0);
         break;
       }
+      case "labPlay":
+        labPlay(target.dataset.voice, target.dataset.lab, target.dataset.text);
+        break;
       case "talkSend":
         talkSend();
         break;
