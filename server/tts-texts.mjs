@@ -172,6 +172,7 @@ export default {
     "oh you are",
     "one step forward",
     "outlinebtn ai note btn",
+    "outlinebtn footretry",
     "p",
     "pan",
     "paper tab coral",
