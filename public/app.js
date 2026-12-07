@@ -1045,7 +1045,7 @@
     }
     if (working.step === 3) {
       const sentence = personalSentence(l);
-      body = `<div class="lessonheading"><span class="tag">MAKE IT YOURS</span><h3>배운 소리를 새로운 문장에.</h3><p>오늘의 특징을 아래 문장에서도 사용해보세요.</p></div><div class="modeltext">${esc(sentence)}<small>선택한 관심 주제와 연결한 교사 작성 연습문장</small></div><button class="soundbtn full" data-act="speak" data-text="${esc(sentence)}">${icon("speaker", 18)} 새 문장 모델 듣기</button><div class="explainrow" style="margin-top:18px"><span>${icon("info", 16)}</span><div><h4>확인해보세요</h4><p>모델을 가리고도 말할 수 있나요? 오늘 배운 특징을 적용하고, 교사나 짝이 어떤 의미로 이해했는지 확인해보세요.</p></div></div><label class="reviewcheck"><input type="checkbox" id="reviewed" ${working.reviewed ? "checked" : ""}>모델과 내 발화를 비교하며 오늘의 발음 특징을 확인했어요.</label>${!working.correct ? '<p class="subtle">첫 단계의 듣기·이해 퀴즈를 맞힌 뒤 학습을 완료할 수 있어요.</p>' : ""}`;
+      body = `<div class="lessonheading"><span class="tag">MAKE IT YOURS</span><h3>배운 소리를 새로운 문장에.</h3><p>오늘의 특징을 아래 문장에서도 사용해보세요.</p></div><div class="modeltext">${esc(sentence)}<small>선택한 관심 주제와 연결한 교사 작성 연습문장</small></div>${topicPick(l)}<button class="soundbtn full" data-act="speak" data-text="${esc(sentence)}">${icon("speaker", 18)} 새 문장 모델 듣기</button><div class="explainrow" style="margin-top:18px"><span>${icon("info", 16)}</span><div><h4>확인해보세요</h4><p>모델을 가리고도 말할 수 있나요? 오늘 배운 특징을 적용하고, 교사나 짝이 어떤 의미로 이해했는지 확인해보세요.</p></div></div><label class="reviewcheck"><input type="checkbox" id="reviewed" ${working.reviewed ? "checked" : ""}>모델과 내 발화를 비교하며 오늘의 발음 특징을 확인했어요.</label>${!working.correct ? '<p class="subtle">첫 단계의 듣기·이해 퀴즈를 맞힌 뒤 학습을 완료할 수 있어요.</p>' : ""}`;
     }
     showModal(
       modalHeader(`${l.id}단계 · ${esc(l.tag)}`, l.title) +
@@ -1059,11 +1059,17 @@
       ? `<div class="notebox"><strong>교사 노트</strong><p>${esc(n.where)}</p><p>${esc(n.how)}</p><p>다음 연습: ${esc(n.next)}</p></div>`
       : `<div class="notebox">아직 선생님 노트가 없어요. 선생님이 이 단원에 노트를 남기면 여기에 보여요.</div>`;
   }
+  // 6단계 ④에서 관심 주제를 바로 바꿀 수 있게 (12/7). 고른 주제를 맨 앞으로 옮긴다.
+  function topicPick(l) {
+    if (l.id !== 6) return "";
+    const now = state.interests[0];
+    return `<div class="topicpick"><span class="subtle">관심 주제를 눌러 문장을 바꿔 보세요</span><div class="checkeds">${["일상", "음식", "스포츠", "여행"].map((t) => `<button type="button" class="pillcheck ${now === t ? "" : "off"}" data-act="pickTopic" data-value="${t}" aria-pressed="${now === t}">${t}</button>`).join("")}</div></div>`;
+  }
   function personalSentence(l) {
     if (l.id !== 6) return l.apply;
     const topic = state.interests[0];
     return topic === "스포츠"
-      ? "Could we play together after school?"
+      ? "Could we play soccer instead?"
       : topic === "음식"
         ? "Could I have water instead?"
         : topic === "여행"
@@ -1394,7 +1400,7 @@
         .join("");
       // 숫자는 위쪽 점수 칸과 헷갈려서 막대만 보여 준다 (12/5). 문장은 쉬운 말로.
       const word = esc(w.word),
-        tip = "입꼬리를 옆으로 당기고 조금 길게!";
+        tip = "길게 끌기보다, 혀를 더 높고 앞쪽으로 올리고 입꼬리를 옆으로 당겨 힘을 줘 보세요!";
       let line = "";
       if (first && first.phoneme !== target.phoneme) {
         const gap = Math.round(first.score - (own?.score ?? 0));
@@ -2290,6 +2296,13 @@
         working.correct = working.quiz === lessonBy(working.id).correct;
         lessonModal();
         break;
+      case "pickTopic": {
+        const t = target.dataset.value;
+        state.interests = [t, ...state.interests.filter((x) => x !== t)];
+        save();
+        lessonModal();
+        break;
+      }
       case "step":
         if (recording) {
           toast("먼저 녹음을 멈춰주세요.");
