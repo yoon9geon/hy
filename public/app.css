@@ -5692,3 +5692,15 @@ select:focus {
   justify-content: center;
   gap: 8px;
 }
+
+/* ③ 결과 뒤 아래 고정 줄의 [다시 녹음] (12/7). 버튼이 셋이면 안내 문구는 숨겨 자리를 만든다. */
+.modalfoot.has-retry .subtle {
+  display: none;
+}
+.modalfoot.has-retry .stepactions {
+  width: 100%;
+  justify-content: flex-end;
+}
+.footretry[hidden] {
+  display: none;
+}

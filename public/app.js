@@ -1049,7 +1049,7 @@
     }
     showModal(
       modalHeader(`${l.id}단계 · ${esc(l.tag)}`, l.title) +
-        `<div class="modalbody">${stepTabs()}${body}</div><footer class="modalfoot"><span class="subtle">단원 완료는 학습 참여 기록이에요.</span><div class="stepactions">${working.step > 0 ? '<button class="outlinebtn" data-act="prev">이전</button>' : ""}<button class="primary" data-act="${working.step === 3 ? "complete" : "next"}">${working.step === 3 ? "학습 완료하기" : "다음 단계"} ${icon(working.step === 3 ? "check" : "arrow", 14)}</button></div></footer>`,
+        `<div class="modalbody">${stepTabs()}${body}</div><footer class="modalfoot ${footRetryOn() ? "has-retry" : ""}"><span class="subtle">단원 완료는 학습 참여 기록이에요.</span><div class="stepactions"><button class="outlinebtn footretry" data-act="retryRecord" ${footRetryOn() ? "" : "hidden"}>${icon("mic", 14)} 다시 녹음</button>${working.step > 0 ? '<button class="outlinebtn" data-act="prev">이전</button>' : ""}<button class="primary" data-act="${working.step === 3 ? "complete" : "next"}">${working.step === 3 ? "학습 완료하기" : "다음 단계"} ${icon(working.step === 3 ? "check" : "arrow", 14)}</button></div></footer>`,
     );
     if (working.step === 2 && blob) attachRecording();
   }
@@ -1079,8 +1079,20 @@
     if (!blob || recording || !assessAvailable || working?.assessedBlob === blob) return "";
     return `<button class="primary next-nudge" data-act="analyze">${icon("spark", 16)} 발음 분석을 해 볼까요?</button>`;
   }
+  // ③에서 결과가 나오면 아래 고정 버튼 줄에도 [다시 녹음]을 띄운다 (12/7). 결과를 읽다가 스크롤 없이 바로 누르게.
+  function footRetryOn() {
+    return (
+      working?.type === "lesson" &&
+      working.step === 2 &&
+      !!working.assessment?.metrics &&
+      !recording
+    );
+  }
   function updateNextStep() {
     if ($("#nextStep")) $("#nextStep").innerHTML = nextStepHTML();
+    const on = footRetryOn();
+    $(".footretry")?.toggleAttribute("hidden", !on);
+    $(".modalfoot")?.classList.toggle("has-retry", on);
   }
   async function toggleRecord() {
     if (recording) {
