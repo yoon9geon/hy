@@ -676,14 +676,16 @@
     return `<svg viewBox="0 0 170 135" xmlns="http://www.w3.org/2000/svg"><circle cx="148" cy="14" r="16" fill="#fff" opacity=".35"/><circle cx="19" cy="88" r="25" fill="#fff" opacity=".25"/>${art}</svg>`;
   }
   // 메인화면 하이리온(12/3): 그림 파일은 그대로 두고 둥근 틀로 얼굴만 보이게 자른다.
+  // 12/7: 이름을 바꿨으면 하이리온이 이름을 불러 준다. 말풍선 아래에서 바로 프로필(이름·관심 주제)을 바꾼다.
   function homeLion(l) {
+    const who = state.name && state.name !== defaults.name ? `${esc(state.name)}님, ` : "";
     const msg =
       state.completed.length === lessons.length
-        ? "여섯 단계 완료! 다시 연습해 봐요."
+        ? `${who}여섯 단계 완료! 다시 연습해 봐요.`
         : state.completed.length === 0
-          ? `<b>${l.id}단계</b>부터 같이 들어 봐요!`
-          : `<b>${l.id}단계 · ${esc(l.tag)}</b>, 같이 해 봐요!`;
-    return `<div class="home-lion"><span class="home-lion-face"><img src="./hy-logo.jpeg" alt=""></span><p class="home-lion-bubble">${msg}</p></div>`;
+          ? `${who}<b>${l.id}단계</b>부터 같이 들어 봐요!`
+          : `${who}<b>${l.id}단계 · ${esc(l.tag)}</b>, 같이 해 봐요!`;
+    return `<div class="home-lion"><span class="home-lion-face"><img src="./hy-logo.jpeg" alt=""></span><div class="home-lion-talk"><p class="home-lion-bubble">${msg}</p><button class="home-lion-edit" data-act="settings" data-focus="name">${icon("edit", 13)} 이름 · 관심 주제 바꾸기</button></div></div>`;
   }
   function home() {
     const pastels = ["#e9f0e6", "#f6eadf", "#e9edf7", "#f6f0dc", "#f7e6e4", "#e5eff3"],

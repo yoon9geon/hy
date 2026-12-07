@@ -5399,6 +5399,28 @@ select:focus {
   color: #4f6b47;
 }
 
+/* 홈 하이리온: 이름 부르기 + 프로필 바로가기 (12/7) */
+.home-lion-talk {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.home-lion-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px dashed #b6c6a2;
+  border-radius: 10px;
+  background: #fffdf6;
+  color: #4f6b47;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 /* ── 꼭 고칠 3개 (12/4) ─────────────────────────────── */
 /* 리그: 내 줄의 [이름 바꾸기] */
 .league-rename {
