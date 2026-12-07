@@ -1063,7 +1063,7 @@
     if (l.id !== 6) return l.apply;
     const topic = state.interests[0];
     return topic === "스포츠"
-      ? "Could we play together after school?"
+      ? "Could we play soccer instead?"
       : topic === "음식"
         ? "Could I have water instead?"
         : topic === "여행"
@@ -1394,7 +1394,7 @@
         .join("");
       // 숫자는 위쪽 점수 칸과 헷갈려서 막대만 보여 준다 (12/5). 문장은 쉬운 말로.
       const word = esc(w.word),
-        tip = "입꼬리를 옆으로 당기고 조금 길게!";
+        tip = "길게 끌기보다, 혀를 더 높고 앞쪽으로 올리고 입꼬리를 옆으로 당겨 힘을 줘 보세요!";
       let line = "";
       if (first && first.phoneme !== target.phoneme) {
         const gap = Math.round(first.score - (own?.score ?? 0));

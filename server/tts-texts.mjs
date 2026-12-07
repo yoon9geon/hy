@@ -47,7 +47,7 @@ export default {
     "could i have juice instead",
     "could i have tea instead",
     "could i have water instead",
-    "could we play together after school",
+    "could we play soccer instead",
     "could we take the train instead",
     "coworker",
     "cup",
