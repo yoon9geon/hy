@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>HY-fluency 개체-관계도(ERD) 및 데이터 스키마 탐색기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon Page and Surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Carbon Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Carbon Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Carbon Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-hover: #0043ce;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data Series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic Tokens (harmonized with Carbon) */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #7d5d00;
+      --warning-container: #fcf4d6;
+      --purple-container: #e8daff;
+      --teal-container: #d9fbfb;
+      --focus: var(--primary);
+
+      /* Fonts (Korean + IBM Plex Sans & Mono) */
+      --font-headline: 'Noto Sans KR', 'IBM Plex Sans', sans-serif;
+      --font-body: 'Noto Sans KR', 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', 'Noto Sans KR', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Type Scale (Dashboard / Data Explorer) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing Scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+    }
+
+    /* Base Reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1440px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography Helpers */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.2;
+      margin: 0;
+    }
+    .headline strong { font-weight: 600; }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .ko-label {
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    /* Top Header */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-md);
+    }
+    .masthead-title {
+      font-size: var(--display-size);
+    }
+    .masthead-sub {
+      margin: 0;
+      color: var(--on-surface-variant);
+      max-width: 78ch;
+      font-size: var(--body-size);
+    }
+
+    /* Tag Pill (Carbon: only tags use --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: var(--positive-container);
+      color: var(--on-surface);
+    }
+    .tag-warning {
+      background: var(--warning-container);
+      color: var(--on-surface);
+    }
+    .tag-purple {
+      background: var(--purple-container);
+      color: var(--on-surface);
+    }
+    .tag-teal {
+      background: var(--teal-container);
+      color: var(--on-surface);
+    }
+
+    /* KPI Summary Tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-key {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .kpi-caption {
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Controls Toolbar */
+    .controls-bar {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+      border-bottom: var(--rule);
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .carbon-input, .carbon-select {
+      height: 40px;
+      width: 100%;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      padding: 0 var(--space-md);
+      font-size: var(--body-size);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .carbon-input:hover, .carbon-select:hover {
+      background: var(--surface-container-low);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      height: 40px;
+      min-width: 44px;
+      padding: 0 var(--space-md);
+      border: 1px solid transparent;
+      border-radius: 0;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      background: var(--outline-variant);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: 0 var(--space-sm);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Main Workspace: 8 + 4 asymmetric split */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7.5fr) minmax(340px, 4.5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* ERD Panel */
+    .panel {
+      background: var(--surface-container);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    .panel-header {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+    }
+    .panel-title-wrap {
+      display: grid;
+      gap: 2px;
+    }
+    .panel-title {
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0;
+    }
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    /* Legend Strip */
+    .legend-strip {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-bottom: var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      align-items: center;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+    .swatch-primary { background: var(--primary); }
+    .swatch-teal { background: var(--data-3); }
+    .swatch-purple { background: var(--data-2); }
+    .swatch-key { background: var(--warning); }
+
+    /* ERD Viewport & Stage */
+    .erd-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 560px;
+      height: 720px;
+      overflow: auto;
+      background: var(--background);
+      border-bottom: var(--rule);
+      cursor: grab;
+    }
+    .erd-viewport.is-dragging {
+      cursor: grabbing;
+      user-select: none;
+    }
+    .erd-scale-wrapper {
+      transform-origin: top left;
+      width: 1440px;
+      height: 1030px;
+      position: relative;
+      transition: transform var(--dur-short) var(--ease-out);
+    }
+    .erd-svg {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 1030px;
+      pointer-events: none;
+    }
+    .erd-edge-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 14px;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+    .erd-edge-line {
+      fill: none;
+      stroke: var(--outline);
+      stroke-width: 1.5px;
+      transition: stroke var(--dur-micro) var(--ease-out), stroke-width var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+    .erd-edge-line.is-one-to-one {
+      stroke: var(--data-2);
+      stroke-dasharray: 5 3;
+    }
+    .erd-edge-line.is-highlighted {
+      stroke: var(--primary);
+      stroke-width: 2.5px;
+      opacity: 1;
+    }
+    .erd-edge-line.is-one-to-one.is-highlighted {
+      stroke: var(--data-2);
+      stroke-width: 2.5px;
+    }
+    .erd-edge-line.is-dimmed {
+      opacity: 0.2;
+    }
+
+    /* Midpoint Relationship Pill inside ERD */
+    .erd-rel-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: 1px 6px;
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      z-index: 4;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+    .erd-rel-badge.is-one-to-one {
+      border-color: var(--data-2);
+      color: var(--data-2);
+    }
+    .erd-rel-badge:hover,
+    .erd-rel-badge.is-highlighted {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      z-index: 6;
+    }
+    .erd-rel-badge.is-one-to-one:hover,
+    .erd-rel-badge.is-one-to-one.is-highlighted {
+      background: var(--data-2);
+      border-color: var(--data-2);
+      color: var(--on-primary);
+    }
+    .erd-rel-badge.is-dimmed {
+      opacity: 0.25;
+    }
+
+    /* Entity Cards on Canvas */
+    .erd-node {
+      position: absolute;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      cursor: pointer;
+      z-index: 5;
+      text-align: left;
+      padding: 0;
+      transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .erd-node:hover {
+      background: var(--surface-container-high);
+      border-color: var(--outline);
+    }
+    .erd-node.is-selected {
+      background: var(--background);
+      border: 2px solid var(--primary);
+      z-index: 8;
+    }
+    .erd-node.is-neighbor {
+      background: var(--background);
+      border-color: var(--primary);
+      z-index: 7;
+    }
+    .erd-node.is-dimmed {
+      opacity: 0.32;
+    }
+    .erd-node.is-search-match {
+      outline: 2px solid var(--data-3);
+      outline-offset: 2px;
+    }
+    .erd-node-head {
+      padding: 6px 10px;
+      border-bottom: var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+      background: var(--surface-container-high);
+    }
+    .erd-node.is-selected .erd-node-head {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-bottom-color: var(--primary);
+    }
+    .erd-node.is-neighbor .erd-node-head {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .erd-node-title-wrap {
+      min-width: 0;
+    }
+    .erd-node-name {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.2;
+      display: block;
+    }
+    .erd-node-ko {
+      font-size: 0.6875rem;
+      opacity: 0.88;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .erd-domain-dot {
+      width: 8px;
+      height: 8px;
+      flex-shrink: 0;
+    }
+    .domain-user { background: var(--data-1); }
+    .domain-curriculum { background: var(--data-3); }
+    .domain-speech { background: var(--data-2); }
+    .domain-ai { background: var(--data-4); }
+    .swatch-ai { background: var(--data-4); }
+    .erd-node-weak { outline: 3px double var(--outline); outline-offset: 2px; }
+    .erd-edge-line.is-nonid { stroke-dasharray: 6 4; }
+    .erd-edge-line.is-one-to-one { stroke-dasharray: none; }
+    .erd-edge-line.is-one-to-one.is-nonid { stroke-dasharray: 6 4; }
+    .erd-node.is-selected .erd-domain-dot {
+      background: var(--on-primary);
+    }
+
+    .erd-node-fields {
+      list-style: none;
+      margin: 0;
+      padding: 4px 0;
+      background: var(--background);
+    }
+    .erd-node-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 2px 8px;
+      font-size: 0.6875rem;
+      line-height: 1.35;
+      border-bottom: 1px solid var(--surface-container);
+    }
+    .erd-node-field:last-child {
+      border-bottom: 0;
+    }
+    .erd-field-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .erd-field-name {
+      font-family: var(--font-label);
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .erd-field-type {
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      color: var(--on-surface-variant);
+      flex-shrink: 0;
+    }
+    .erd-node-foot {
+      padding: 3px 8px;
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      color: var(--on-surface-variant);
+      background: var(--surface-container);
+      border-top: var(--rule);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Key Badges */
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.625rem;
+      font-weight: 600;
+      padding: 0 4px;
+      height: 16px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .key-pk {
+      background: var(--warning-container);
+      color: var(--warning);
+      border: 1px solid var(--warning);
+    }
+    .key-fk {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1px solid var(--primary);
+    }
+    .key-uk {
+      background: var(--teal-container);
+      color: var(--data-3);
+      border: 1px solid var(--data-3);
+    }
+
+    /* Relationship Status Strip at bottom of ERD Panel */
+    .rel-inspector-strip {
+      padding: var(--space-md);
+      background: var(--surface-container);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm) var(--space-md);
+      min-height: 56px;
+    }
+    .rel-inspector-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+    }
+    .rel-code {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--on-surface);
+      background: var(--background);
+      padding: 2px var(--space-sm);
+      border: var(--rule);
+    }
+
+    /* Right Inspector Panel */
+    .inspector-panel {
+      background: var(--surface-container);
+      border-top: var(--indicator);
+      display: grid;
+      gap: 0;
+    }
+    .inspector-head {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .inspector-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .inspector-entity-name {
+      font-family: var(--font-label);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .inspector-ko-name {
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: 0;
+    }
+    .inspector-desc {
+      margin: 0;
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Related Chips Bar */
+    .related-bar {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-bottom: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .related-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .rel-jump-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 var(--space-sm);
+      background: var(--surface-container);
+      border: var(--rule);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .rel-jump-btn:hover {
+      background: var(--primary-container);
+      border-color: var(--primary);
+    }
+    .rel-jump-card {
+      font-family: var(--font-label);
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* Carbon Tabs inside Inspector */
+    .tab-bar {
+      display: flex;
+      border-bottom: var(--rule);
+      background: var(--surface-container);
+      padding: 0 var(--space-md);
+      gap: var(--space-md);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) 0;
+      min-height: 44px;
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .inspector-body {
+      background: var(--background);
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    /* Data Tables (Carbon) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: var(--label-size);
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--rule);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      white-space: nowrap;
+    }
+    table.carbon-table tbody tr {
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.carbon-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table tbody tr.is-row-selected {
+      background: var(--primary-container);
+    }
+    table.carbon-table td {
+      padding: var(--space-sm);
+      vertical-align: top;
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+    }
+    .fk-link-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .fk-link-btn:hover {
+      color: var(--primary-hover);
+    }
+
+    /* Sample Record & SQL Blocks */
+    .sample-card-list {
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .sample-record {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--primary);
+      display: grid;
+      gap: 4px;
+    }
+    .sample-kv {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+      border-bottom: 1px solid var(--outline-variant);
+      padding: 3px 0;
+    }
+    .sample-kv:last-child { border-bottom: 0; }
+    .sample-k {
+      font-family: var(--font-label);
+      color: var(--on-surface-variant);
+    }
+    .sample-v {
+      font-family: var(--font-body);
+      color: var(--on-surface);
+    }
+
+    .ddl-box {
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .ddl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    pre.ddl-code {
+      margin: 0;
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-left: 2px solid var(--data-3);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      color: var(--on-surface);
+    }
+
+    /* Bottom Section: Matrix & Catalog */
+    .section-block {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+    .section-title {
+      font-size: var(--headline-size);
+      margin: 0;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .clickable-row {
+      cursor: pointer;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Mobile / Narrow Container Adaptation */
+    @media (max-width: 1100px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .catalog-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 820px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-md);
+      }
+      .controls-bar {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .erd-viewport {
+        height: 440px;
+        min-height: 400px;
+      }
+      .sample-kv {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Header -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="mono-label">ENTITY-RELATIONSHIP DIAGRAM · SCHEMA SPECIFICATION</span>
+        <span class="tag">16 Entities</span>
+        <span class="tag tag-teal">19 × 1:N · 2 × 1:1</span>
+        <span class="tag tag-neutral">논리 모델 · 실제 저장: 브라우저 + 코드</span>
+      </div>
+      <h1 class="headline masthead-title">HY-fluency <strong>개체-관계도(ERD) 및 데이터 구조 탐색기</strong></h1>
+      <p class="masthead-sub">
+        해외 거주 경험이 없는 중3~고1 학습자 대상 영어 발음 연습 웹앱(hyfluency.netlify.app)의 데이터 구조를 16개 개체로 옮긴 논리 모델입니다.
+        학습 기록은 학생 브라우저에, 단계·문항·쇼츠·발음 사전은 코드에 들어 있고 녹음 파일은 저장하지 않습니다. 관계 끝은 IE(까마귀발) 표기로 개수(1·여러 개)와 참여(반드시·선택)를 함께 나타냅니다.
+      </p>
+    </header>
+
+    <!-- Top-line KPI Summary Cards -->
+    <section aria-label="스키마 핵심 지표" class="kpi-grid">
+      <div class="kpi-tile is-key">
+        <span class="mono-label">CORE ENTITIES</span>
+        <div class="kpi-value" id="kpi-entities">16</div>
+        <div class="kpi-caption">학습자 · 커리큘럼 · 녹음·피드백 · 문항·약점 4개 영역</div>
+      </div>
+      <div class="kpi-tile">
+        <span class="mono-label">RELATIONSHIPS (1:N / 1:1)</span>
+        <div class="kpi-value" id="kpi-relations">21</div>
+        <div class="kpi-caption" id="kpi-relations-sub">1:N 관계 19건 · 1:1 관계 2건</div>
+      </div>
+      <div class="kpi-tile">
+        <span class="mono-label">TOTAL ATTRIBUTES</span>
+        <div class="kpi-value" id="kpi-attributes">0</div>
+        <div class="kpi-caption">16개 개체 전체 속성 합계</div>
+      </div>
+      <div class="kpi-tile">
+        <span class="mono-label">PRIMARY / FOREIGN KEYS</span>
+        <div class="kpi-value" id="kpi-keys">0 / 0</div>
+        <div class="kpi-caption">PK(부분 키 포함) / FK 외래키 개수</div>
+      </div>
+    </section>
+
+    <!-- Controls Toolbar -->
+    <section aria-label="다이어그램 필터 및 검색" class="controls-bar">
+      <div class="field-group">
+        <label class="ko-label" for="search-input">개체 · 속성 · 키 검색</label>
+        <input
+          id="search-input"
+          type="search"
+          class="carbon-input"
+          placeholder="예: User, step_id, Ava, 알아듣기 쉬움, PK"
+          data-on-input="onFilterChange()"
+        >
+      </div>
+      <div class="field-group">
+        <label class="ko-label" for="domain-filter">도메인 영역 필터</label>
+        <select id="domain-filter" class="carbon-select" data-on-change="onFilterChange()">
+          <option value="all">전체 영역 (16개 개체)</option>
+          <option value="user">학습자 · 관심 주제 · 출석 · 리그 (4개)</option>
+          <option value="curriculum">단계 · 활동 · 쇼츠 · 발음 사전 (5개)</option>
+          <option value="speech">녹음 · 분석 · AI 선택 · 교사 노트 (4개)</option>
+          <option value="ai">검수 문항 · 약점 종류 (3개)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="ko-label" for="card-filter">관계 차수(Cardinality) 필터</label>
+        <select id="card-filter" class="carbon-select" data-on-change="onFilterChange()">
+          <option value="all">모든 관계 (1:N 및 1:1)</option>
+          <option value="1:N">1:N 일대다 관계만 강조</option>
+          <option value="1:1">1:1 일대일 관계만 강조</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-secondary" data-on-click="resetFilters()">
+        필터 초기화
+      </button>
+    </section>
+
+    <!-- Main Split Workspace: ERD Canvas (Left) + Entity Inspector (Right) -->
+    <main class="workspace-grid">
+      <!-- Interactive ERD Diagram Panel -->
+      <section class="panel" aria-label="인터랙티브 개체-관계도">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="mono-label">INTERACTIVE ERD CANVAS</span>
+            <h2 class="panel-title">개체 간 관계 다이어그램 (IE · 까마귀발 표기)</h2>
+          </div>
+          <div class="panel-actions">
+            <button type="button" class="btn" data-on-click="adjustZoom(-0.12)" aria-label="다이어그램 축소">−</button>
+            <span class="mono-label" id="zoom-readout" style="min-width: 48px; text-align: center;">100%</span>
+            <button type="button" class="btn" data-on-click="adjustZoom(0.12)" aria-label="다이어그램 확대">+</button>
+            <button type="button" class="btn btn-ghost" data-on-click="fitDiagram()">맞춤 보기</button>
+          </div>
+        </div>
+
+        <div class="legend-strip">
+          <span class="legend-item"><span class="legend-swatch swatch-primary"></span> 학습자</span>
+          <span class="legend-item"><span class="legend-swatch swatch-teal"></span> 단계·쇼츠·사전</span>
+          <span class="legend-item"><span class="legend-swatch swatch-purple"></span> 녹음·피드백</span>
+          <span class="legend-item"><span class="legend-swatch swatch-ai"></span> 문항·약점</span>
+          <span class="legend-item"><span class="key-badge key-pk">PK</span> 기본키(부분 키)</span>
+          <span class="legend-item"><span class="key-badge key-fk">FK</span> 외래키</span>
+          <span class="legend-item"><span class="mono-label" style="display:inline;">||</span> 반드시 1</span>
+          <span class="legend-item"><span class="mono-label" style="display:inline;">○|</span> 0 또는 1</span>
+          <span class="legend-item"><span class="mono-label" style="display:inline;">|&lt;</span> 1 이상</span>
+          <span class="legend-item"><span class="mono-label" style="display:inline;">○&lt;</span> 0 이상</span>
+          <span class="legend-item">실선 식별 관계 · 점선 비식별 관계</span>
+          <span class="legend-item">이중 테두리 = 약한 개체</span>
+          <span class="legend-item"><span class="mono-label" style="display:inline; color:var(--data-2);">보라</span> 1:1</span>
+        </div>
+
+        <div class="erd-viewport" id="erd-viewport">
+          <div class="erd-scale-wrapper" id="erd-stage">
+            <svg class="erd-svg" id="erd-svg" viewBox="0 0 1440 1030" aria-hidden="true">
+              <defs id="erd-defs"></defs>
+              <g id="erd-edges-layer"></g>
+            </svg>
+            <div id="erd-nodes-layer"></div>
+            <div id="erd-badges-layer"></div>
+          </div>
+        </div>
+
+        <!-- Relationship Detail Strip -->
+        <div class="rel-inspector-strip" id="rel-inspector-strip">
+          <div class="rel-inspector-main">
+            <span class="mono-label">ACTIVE RELATION</span>
+            <span id="rel-inspector-content">개체 카드 또는 관계 배지(1:N, 1:1)를 클릭하면 외래키 연결과 업무 규칙이 표시됩니다.</span>
+          </div>
+          <button type="button" class="btn btn-ghost" id="rel-clear-btn" data-on-click="clearRelationFocus()" style="display: none;">
+            관계 강조 해제
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Panel: Entity Attribute & Schema Explorer -->
+      <aside class="inspector-panel" aria-label="개체 상세 속성 탐색기">
+        <div class="inspector-head">
+          <div class="inspector-title-row">
+            <span class="mono-label" id="insp-domain-label">USER &amp; REWARD DOMAIN</span>
+            <span class="tag" id="insp-storage-tag">Browser LocalStorage</span>
+          </div>
+          <h2 class="inspector-entity-name" id="insp-name">User</h2>
+          <p class="inspector-ko-name" id="insp-ko">사용자 및 학습 프로필</p>
+          <p class="inspector-desc" id="insp-desc"></p>
+        </div>
+
+        <div class="related-bar">
+          <span class="ko-label">연결된 개체 바로가기 (클릭하여 탐색)</span>
+          <div class="related-chips" id="insp-related-chips"></div>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="개체 상세 보기 탭">
+          <button type="button" class="tab-btn is-active" id="tab-btn-attrs" role="tab" aria-selected="true" data-on-click="setInspectorTab('attrs')">
+            속성 명세 (<span id="tab-attr-count">0</span>)
+          </button>
+          <button type="button" class="tab-btn" id="tab-btn-sample" role="tab" aria-selected="false" data-on-click="setInspectorTab('sample')">
+            샘플 레코드
+          </button>
+          <button type="button" class="tab-btn" id="tab-btn-ddl" role="tab" aria-selected="false" data-on-click="setInspectorTab('ddl')">
+            SQL DDL
+          </button>
+        </div>
+
+        <div class="inspector-body" id="inspector-body"></div>
+      </aside>
+    </main>
+
+    <!-- Bottom Catalog & Relationship Matrix -->
+    <section class="section-block" aria-label="전체 개체 및 관계 명세 일람">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">SCHEMA CATALOG &amp; CARDINALITY MATRIX</span>
+          <h2 class="headline section-title">전체 <strong>16개 개체</strong> 요약 및 <strong>21개 관계</strong> 명세표</h2>
+        </div>
+        <span class="ko-label">행을 클릭하면 위 ERD 다이어그램과 상세 탐색기가 해당 개체·관계로 이동합니다.</span>
+      </div>
+
+      <div class="catalog-grid">
+        <!-- 10 Entities Summary Table -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="mono-label">ENTITY INDEX (16)</span>
+              <h3 class="panel-title">개체별 키 및 도메인 요약</h3>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="carbon-table" id="entity-summary-table">
+              <thead>
+                <tr>
+                  <th>개체명</th>
+                  <th>도메인</th>
+                  <th>PK</th>
+                  <th>FK</th>
+                  <th>속성</th>
+                </tr>
+              </thead>
+              <tbody id="entity-summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 12 Relationships Matrix Table -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="mono-label">RELATIONSHIP MATRIX (21)</span>
+              <h3 class="panel-title">개체 간 1:N 및 1:1 연결 명세</h3>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="carbon-table" id="relation-matrix-table">
+              <thead>
+                <tr>
+                  <th>차수</th>
+                  <th>부모 (1) → 자식 (N/1)</th>
+                  <th>연결 키 (PK ← FK)</th>
+                  <th>앱 기능 맥락</th>
+                </tr>
+              </thead>
+              <tbody id="relation-matrix-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>데이터 모델 근거: HY-fluency 실제 코드(public/app.js, server/feedback-lessons.mjs)와 사용설명서 · 2026.12.7 기준</span>
+      <span class="mono-label">HY-FLUENCY ERD · 16 ENTITIES · 21 RELATIONS</span>
+    </footer>
+  </div>
+
+  <script src="erd.js"></script>
+</body>
+</html>
+
